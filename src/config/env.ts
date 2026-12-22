@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 import packageJson from "../../package.json";
 
-dotenv.config();
+dotenv.config({ path: process.env.DOTENV_CONFIG_PATH || ".env" });
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || "development",

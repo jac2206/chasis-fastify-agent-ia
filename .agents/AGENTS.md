@@ -1,6 +1,6 @@
-# Guía de agentes — Chasis Fastify Back
+# Guía de agentes — Chasis Fastify Agent IA
 
-Este repositorio es un chasis reutilizable para backends. Usa TypeScript estricto, Fastify 5, DDD, arquitectura hexagonal, Awilix, Prisma 7 sobre PostgreSQL, Zod/OpenAPI, JWT, Winston, Vitest, Biome, Docker y Floci.
+Este repositorio es un chasis de agentes con Strands 1.25.0, TypeScript estricto, Fastify 5, capas de dominio/aplicación/infraestructura, Awilix, Prisma 7, PostgreSQL con pgvector, Zod/OpenAPI, JWT, Winston, Vitest, Biome y Docker. Floci sirve al entorno AWS local; el chat no depende de ella.
 
 ## Orden obligatorio de trabajo (SDD)
 
@@ -43,7 +43,9 @@ npm run prisma:validate
 npm run prisma:generate
 ```
 
-Para cambios normales, los comandos locales mínimos son `npm run build` y `npm run test:run`. Si cambia Prisma, valida y regenera el cliente según corresponda. `npm run test:coverage` es el comando usado por las pipelines. `npm run check` ejecuta Biome; la pipeline Azure lo incluye y GitHub Actions no. Revisa `.agents/ci-cd/pipelines.md` antes de describir los controles automatizados. No ejecutes migraciones, `prisma:reset` ni despliegues sin una solicitud explícita.
+Para cambios normales, los comandos locales mínimos son `npm run build` y `npm run test:run`. Si cambia Prisma, valida y regenera el cliente según corresponda. Las pipelines conservan su flujo original: generan Prisma Client, ejecutan cobertura y compilan. Azure también ejecuta Biome; GitHub Actions no. No incluyen servicios PostgreSQL, pasos Docker ni pruebas de integración. Revisa `.agents/ci-cd/pipelines.md` antes de describir controles automatizados. No ejecutes migraciones, semillas, `prisma:reset` ni despliegues sin solicitud explícita. Los cambios exclusivamente documentales no requieren levantar servicios ni repetir pruebas sin motivo.
+
+Para verificaciones aisladas usa `DOTENV_CONFIG_PATH=__no_env_file__`; los comandos Prisma pueden recibir una URL ficticia local sin conectarse a una base. No publiques configuración interpolada de Compose ni valores de entorno. No confundas una imagen con pgvector instalado con una base ya migrada.
 
 ## Lectura dirigida
 
@@ -58,3 +60,5 @@ Además de las skills locales enlazadas abajo, consulta y usa las skills instala
 - Skills locales: `.agents/skills/fastify-node/SKILL.md`, `.agents/skills/swagger-openapi/SKILL.md` y `.agents/skills/vitest-backend/SKILL.md`. Úsalas para cambios en esas áreas; siguen las instrucciones generales de este archivo.
 - Especificaciones de negocio: `.agents/specs/`
 - Integración y despliegue: `.agents/ci-cd/pipelines.md`.
+- Agentes de la aplicación: [runtime-agents.instructions.md](instructions/runtime-agents.instructions.md); no confundirlos con las definiciones de asistentes en `.agents/agents/`.
+- Documentación verificable: [docs/main.md](../docs/main.md) y [casos de uso](../docs/use-case/). Usa la skill global `backend-documentation` para mantenerlos contra el código; conserva el formato local y no copies la skill al repositorio.

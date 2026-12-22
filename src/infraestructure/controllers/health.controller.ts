@@ -12,7 +12,7 @@ const healthController: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (_request, reply) => {
-      const result = { status: "ok", service: "chasis-fastify-back" } as const;
+      const result = { status: "ok", service: "chasis-fastify-agent-ia" } as const;
       return reply.status(200).send(result);
     },
   );

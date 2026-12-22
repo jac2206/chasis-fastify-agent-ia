@@ -1,0 +1,32 @@
+model chat_sessions {
+  id         String           @id @default(uuid()) @db.Uuid
+  user_id    String           @db.Uuid
+  title      String?          @db.VarChar(200)
+  created_at DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at DateTime         @default(now()) @db.Timestamptz(6)
+  user       users            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  exchanges  chat_exchanges[]
+  executions agent_executions[]
+
+  @@index([user_id, updated_at])
+  @@schema("test")
+}
+
+model chat_exchanges {
+  id            String        @id @default(uuid()) @db.Uuid
+  session_id    String        @db.Uuid
+  question      Json
+  answer        Json
+  provider      String        @db.VarChar(50)
+  model         String        @db.VarChar(200)
+  input_tokens  Int?
+  output_tokens Int?
+  total_tokens  Int?
+  runs          Json          @default("[]")
+  created_at    DateTime      @default(now()) @db.Timestamptz(6)
+  session       chat_sessions @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  execution     agent_executions?
+
+  @@index([session_id, created_at, id])
+  @@schema("test")
+}

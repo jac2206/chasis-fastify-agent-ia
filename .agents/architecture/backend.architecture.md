@@ -55,3 +55,13 @@ Registra el caso de uso y el repositorio en `src/config/container.ts`; luego mon
 
 Modela un agregado solo cuando existan invariantes coherentes dentro de él. Expón operaciones de intención del dominio (por ejemplo, `create`, `approve`, `cancel`) en vez de permitir cambios de estado arbitrarios. La consistencia, concurrencia, idempotencia y auditoría deben decidirse en la especificación antes de implementar el repositorio.
 
+## Agentes y sesiones
+
+El recorrido vigente es controller → ChatUseCase → ProcessBusinessQuestionUseCase
+→ AgentRunnerService → AgentRegistry → IAgent. El SDK vive en infraestructura.
+Cada agente construye una instancia por ejecución y elige tools, hooks y prompt;
+el runner solo despacha. ChatUseCase adquiere el turno antes de leer historial y
+finaliza intercambio y ejecución mediante el puerto de persistencia. Las llamadas
+al modelo no mantienen una transacción abierta. Ver [reglas de runtime](../instructions/runtime-agents.instructions.md)
+y el [flujo documentado](../../docs/use-case/process-business-question.md).
+

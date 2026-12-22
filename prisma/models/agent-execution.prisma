@@ -1,0 +1,37 @@
+enum agent_execution_status {
+  running
+  succeeded
+  failed
+  @@schema("test")
+}
+model agent_executions {
+  id String @id @default(uuid()) @db.Uuid
+  session_id String @db.Uuid
+  request_id String @db.Uuid
+  request_hash String @db.VarChar(64)
+  question Json
+  agent_id String @db.VarChar(100)
+  status agent_execution_status @default(running)
+  error_code String? @db.VarChar(100)
+  exchange_id String? @unique @db.Uuid
+  started_at DateTime @default(now()) @db.Timestamptz(6)
+  finished_at DateTime? @db.Timestamptz(6)
+  expires_at DateTime @db.Timestamptz(6)
+  session chat_sessions @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  exchange chat_exchanges? @relation(fields: [exchange_id], references: [id], onDelete: SetNull)
+  usage agent_execution_usage[]
+  @@unique([session_id, request_id])
+  @@index([session_id, started_at])
+  @@schema("test")
+}
+model agent_execution_usage {
+  id String @id @default(uuid()) @db.Uuid
+  execution_id String @db.Uuid
+  invocation_id String @db.VarChar(150)
+  data Json
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @updatedAt @db.Timestamptz(6)
+  execution agent_executions @relation(fields: [execution_id], references: [id], onDelete: Cascade)
+  @@unique([execution_id, invocation_id])
+  @@schema("test")
+}

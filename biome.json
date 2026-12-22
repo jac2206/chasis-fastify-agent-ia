@@ -14,6 +14,8 @@
       "!!**/dist",
       "!!**/coverage",
       "!!**/.git",
+      "!!**/.archify",
+      "!!src/generated",
       "!!docs/**/*.html",
       "!!docs/**/*.json"
     ]

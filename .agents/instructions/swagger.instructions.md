@@ -11,3 +11,5 @@ OpenAPI se genera en runtime por `@fastify/swagger` desde schemas Zod registrado
 - Confirma que los schemas de respuesta reflejen exactamente el JSON de los controladores y no revelen secretos.
 - Revisa manualmente `/docs` al añadir o cambiar endpoints.
 
+- En SSE, conservar `text/event-stream` solo para el éxito 200 y errores JSON antes de abrir el stream. Después de abrirlo, los fallos son eventos `error`; no prometer otro HTTP. Cubrir el documento generado con `app.inject()` sin iniciar una base real.
+

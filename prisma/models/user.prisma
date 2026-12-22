@@ -24,6 +24,7 @@ model users {
   updated_by      String?
   
   addresses      addresses[]
+  chat_sessions  chat_sessions[]
 
   @@schema("test")
 }

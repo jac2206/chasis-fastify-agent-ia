@@ -1,23 +1,33 @@
 # Patrones de pruebas
 
-```ts
-const repository: IUserRepository = {
-  findByEmail: vi.fn().mockResolvedValue(null),
-  save: vi.fn().mockImplementation(async (user) => user),
-  findByDocument: vi.fn(),
-  findAll: vi.fn()
-};
+## Referencias implementadas
 
-const useCase = new RegisterUserUseCase(repository);
-await expect(useCase.execute(input)).resolves.toMatchObject({ email: input.email });
-expect(repository.save).toHaveBeenCalledOnce();
-```
+- `test/application/use-cases/chat/chat.usecase.spec.ts`: puertos tipados,
+  idempotencia, eventos, uso en fallos, deadline y cancelación.
+- `test/infraestructure/database/agent-execution-prisma.repository.spec.ts`:
+  filtros de propietario, transacciones, snapshots y rechazo de respuestas tardías.
+- `test/infraestructure/agents/progress-usage.spec.ts`: progreso público y consumo.
+- `test/infraestructure/agents/agent-construction.spec.ts`: construcción propia,
+  herramientas y guardrails. El SDK/modelo se simula en el borde.
+- `test/infraestructure/http/server.fastify.spec.ts`: app.inject, JSON, SSE,
+  permisos y OpenAPI generado desde schemas.
 
-- Una prueba debe expresar una decisión de negocio o contrato.
-- Prueba código, estado HTTP y cuerpo de los errores de dominio relevantes.
-- Evita mocks que reproduzcan la misma implementación; modela el resultado del puerto.
-- No conectes servicios reales en pruebas unitarias.
-- Para repositorios Prisma, simula el cliente o el adaptador en pruebas unitarias y verifica el mapeo.
-- Para repositorios que aún usan `pg`, simula `pool.query` y verifica que los valores se envíen como parámetros, nunca interpolados en SQL.
-- Al probar autenticación y scopes, cubre éxito, falta de token, token inválido y scope insuficiente.
+## Reglas
+
+- Probar una decisión o contrato observable por caso; evitar mocks que reproduzcan
+  la implementación. Construir el caso de uso con todos los puertos vigentes.
+- Simular Prisma/SDK/pg/HTTP en el borde y verificar resultados y efectos relevantes.
+- Para SQL, comprobar AST permitido, lectura restringida y parámetros donde
+  corresponda; no aceptar ampliar tablas o ejecutar texto arbitrario.
+- Para auth/scopes, cubrir token ausente, inválido, scope insuficiente y éxito.
+- Para HTTP, crear un servidor por prueba, cerrarlo y restaurar registros Awilix
+  reemplazados. No conectar una base para verificar rutas mediante app.inject.
+- Para tiempo y cancelación, limpiar timers; una observación visual fallida no
+  debe romper el flujo ni impedir persistencia.
+- No introducir `any` en código o tests nuevos. No escribir tests que solo
+  repitan constantes o cambios reversibles de formato.
+
+Las convenciones completas están en la skill local
+[vitest-backend](../skills/vitest-backend/SKILL.md). Las verificaciones contra una
+base y proveedor reales requieren un entorno separado y una solicitud que las autorice.
 

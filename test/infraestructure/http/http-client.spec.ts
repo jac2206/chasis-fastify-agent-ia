@@ -95,7 +95,7 @@ describe("HttpClient", () => {
 
   it("should call axios request with correct config", async () => {
     const fakeResponse = {
-      data: { name: "pikachu" },
+      data: { name: "example" },
       status: 200,
       headers: {},
     };
@@ -104,8 +104,8 @@ describe("HttpClient", () => {
 
     const result = await httpClient.request({
       method: "GET",
-      path: "/pokemon/:name",
-      pathParams: { name: "pikachu" },
+      path: "/resources/:name",
+      pathParams: { name: "example" },
       queryParams: { test: "1" },
       headers: { Authorization: "Bearer token" },
       timeoutMs: 3000,
@@ -113,7 +113,7 @@ describe("HttpClient", () => {
 
     expect(requestMock).toHaveBeenCalledWith({
       method: "GET",
-      url: "/pokemon/pikachu",
+      url: "/resources/example",
       params: { test: "1" },
       data: undefined,
       timeout: 3000,
@@ -124,7 +124,7 @@ describe("HttpClient", () => {
     });
 
     expect(result).toEqual({
-      data: { name: "pikachu" },
+      data: { name: "example" },
       status: 200,
       headers: {},
     });
@@ -139,13 +139,13 @@ describe("HttpClient", () => {
 
     await httpClient.request({
       method: "GET",
-      path: "/pokemon/:name",
-      pathParams: { name: "mr mime" },
+      path: "/resources/:name",
+      pathParams: { name: "some name" },
     });
 
     expect(requestMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: "/pokemon/mr%20mime",
+        url: "/resources/some%20name",
       }),
     );
   });

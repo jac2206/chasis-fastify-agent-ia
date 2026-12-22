@@ -4,6 +4,11 @@
 
 Implementado
 
+Documento histórico de la migración HTTP. El nombre de servicio del criterio
+de health pertenece a esa etapa; el chasis de agentes lo actualizó a
+`chasis-fastify-agent-ia`. El contrato actual está en
+[health-check](../../docs/use-case/health-check.md).
+
 ## Objetivo y actor
 
 Mantener el chasis reutilizable con los mismos contratos HTTP públicos, reemplazando Express por Fastify. Los consumidores de la API siguen usando los mismos endpoints bajo `/chasis` y el equipo de backend obtiene plugins, hooks, validación y documentación nativos de Fastify.

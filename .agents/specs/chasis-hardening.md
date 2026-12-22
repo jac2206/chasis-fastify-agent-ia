@@ -10,6 +10,10 @@ Cada refresh token emitido en el login solo puede intercambiarse una vez. El int
 
 ## Ejemplo generic
 
+**Histórico, retirado:** la consolidación del chasis de agentes eliminó PokeAPI
+y el módulo generic. El párrafo siguiente describe esa etapa anterior, no una
+ruta disponible. Ver [chats-agentes.md](chats-agentes.md) para el alcance actual.
+
 Se conserva solamente GET `/chasis/v1/generic/pokemon/:name` como ejemplo publico de integracion con PokeAPI. La respuesta contiene `name`, `height` y `weight`; el nombre es obligatorio. La implementacion conserva el contrato anterior: un fallo de la integracion responde 404 `POKEMON_NOT_FOUND`. Las demas rutas generic se mantienen retiradas.
 
 ## Paginacion y deshabilitacion

@@ -101,7 +101,7 @@ stages:
       succeeded(),
       eq(variables['Build.SourceBranch'], 'refs/heads/master'),
       eq(variables['Build.Reason'], 'IndividualCI')
-    )
+      )
 
     jobs:
       - job: Deploy
@@ -117,7 +117,7 @@ stages:
           - script: npm install -g @railway/cli
             displayName: 'Install Railway CLI'
 
-          - script: railway up --service chasis-fastify-back --ci
+          - script: railway up --service chasis-fastify-agent-ia --ci
             displayName: 'Deploy to Railway'
             env:
               RAILWAY_TOKEN: $(RAILWAY_TOKEN)

@@ -33,7 +33,11 @@ El proyecto usa inyección clásica: los nombres de parámetros del constructor 
 
 - Mantén los modelos en `prisma/models/*.prisma` y el generador/datasource en `prisma/schema.prisma`.
 - Revisa `prisma.config.ts` antes de ejecutar comandos; allí se definen la ruta del schema, migraciones y `DATABASE_URL`.
-- Después de cambiar un modelo ejecuta `npm run prisma:validate`, crea/aplica una migración con `npm run prisma:migrate -- --name <nombre>` y regenera con `npm run prisma:generate`.
+- Después de cambiar un modelo valida con `npm run prisma:validate`, versiona la migración y regenera con `npm run prisma:generate`. Ejecutar comandos que creen o apliquen migraciones sobre una base requiere autorización explícita; no hacerlo como verificación rutinaria.
 - Versiona las migraciones de `prisma/migrations/`. No edites `src/generated/prisma/` manualmente.
 - `prisma:reset` es únicamente para desarrollo y borra datos; nunca lo uses en producción.
+
+Para agentes, seguir [runtime-agents.instructions.md](../instructions/runtime-agents.instructions.md).
+Preservar el índice único parcial SQL de una ejecución running por sesión y el
+upsert de consumo por invocación. No reemplazarlos por sincronización en memoria.
 

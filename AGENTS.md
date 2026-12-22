@@ -14,11 +14,13 @@ Para una implementación de backend que requiera coordinar análisis, diseño, c
 - Pruebas: `.agents/testing/`.
 - Especificaciones de negocio: `.agents/specs/`.
 - Flujos de integración y despliegue: `.agents/ci-cd/pipelines.md`.
+- Agentes de la aplicación, herramientas, hooks y auditoría: [reglas de runtime](.agents/instructions/runtime-agents.instructions.md).
+- Documentación del backend: [docs/main.md](docs/main.md); operación: [puesta en marcha](docs/operations/puesta-en-marcha.md).
 
 ## Verificación y límites
 
 - Consulta los scripts vigentes en `package.json`; no inventes comandos.
-- La CI configurada ejecuta pruebas con cobertura, generación de Prisma Client y compilación. Consulta `.agents/ci-cd/pipelines.md` para sus diferencias y condiciones.
+- La CI genera Prisma Client, ejecuta pruebas con cobertura y compila. Consulta `.agents/ci-cd/pipelines.md` para las diferencias y condiciones de cada pipeline.
 - No ejecutes migraciones, reinicios de base de datos ni despliegues como parte de una verificación rutinaria.
 - No leas ni modifiques `.env` ni expongas credenciales. No edites código generado en `src/generated/prisma/`.
 - Antes de finalizar, resume los archivos modificados y las verificaciones realmente ejecutadas.

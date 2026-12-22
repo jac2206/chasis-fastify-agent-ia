@@ -1,106 +1,148 @@
-# Backend Chasis Fastify Back
+# Chasis Fastify Agent IA: visión general
 
-## Alcance
+## Propósito y alcance
 
-Este documento describe el comportamiento evidenciado por la implementación actual en TypeScript. El repositorio es un chasis reutilizable para backends Fastify con usuarios, autenticación, health y un ejemplo de integración con PokeAPI.
+Backend reutilizable de agentes con conversaciones persistentes por usuario.
+El flujo principal responde preguntas de compras sintéticas mediante SQL de
+solo lectura y una respuesta en español. Conserva autenticación, usuarios y
+clientes técnicos como capacidades de soporte. No incluye frontend, cola de
+trabajos, DynamoDB ni WebSocket; la comunicación de progreso usa HTTP SSE.
 
-## Ejecución y puntos de entrada
-
-- `src/main.ts` conecta Prisma con PostgreSQL antes de escuchar en `PORT` (por defecto `3000`). Por eso, aunque el controlador de health no consulta la base de datos, la aplicación no empieza a aceptar solicitudes si falla la conexión inicial. Desconecta Prisma durante `SIGINT` y `SIGTERM` y finaliza con código `1` si falla esa conexión.
-- `src/server.ts` crea la aplicación Fastify, registra el scope Awilix por solicitud, Zod para validación/serialización, Swagger UI en `/docs` y los plugins `/chasis/health` y `/chasis/v1`.
-- Las rutas desconocidas devuelven `{ "message": "Route not found", "code": 404 }`.
-
-OpenAPI usa el origen desde el que se sirve; las rutas publicadas incluyen el prefijo `/chasis`. La interfaz se sirve en `/docs` y el JSON en `/docs/json`.
-
-## Arquitectura observada
-
-El flujo de dependencias implementado es controller plugins HTTP → casos de uso de aplicación → interfaces/entidades/errores de dominio → repositorios/adaptadores de infraestructura. Awilix usa inyección clásica; `requestScopePlugin` adjunta un contenedor scoped a cada solicitud y los handlers resuelven desde allí los casos de uso registrados en `src/config/container.ts`.
+## Componentes y ejecución
 
 ```mermaid
-flowchart LR
-  CLIENTE[Cliente HTTP] --> APP[Fastify: plugins, hooks y DI]
-  APP --> C[Controller plugins: endpoint + schema Zod]
-  C --> Z[Validación Zod]
-  Z -->|rutas protegidas| AUTH[Hooks JWT y scopes]
-  AUTH --> H[Handler Fastify]
-  Z -->|rutas sin autenticación| H
-  H --> U[Casos de uso]
-  U --> P[Puertos, entidades y errores de dominio]
-  U --> PRISMA[UserPrismaRepository / ServiceClientPrismaRepository]
-  PRISMA --> PG[(PostgreSQL)]
-  U --> RT[RefreshTokenRepository]
-  RT --> PG
-  U --> POKE[PokeApiAdapter / HttpClient]
-  POKE --> API[PokeAPI externa]
-  AUTH --> JWT[JwtAuthService]
-  U --> JWT
-  APP --> DOCS[Swagger UI / OpenAPI]
+flowchart TB
+    HTTP["Cliente HTTP / frontend"] --> API["Fastify: Zod, JWT y scopes"]
+    API --> CHAT["ChatUseCase"]
+    CHAT --> EXEC["AgentExecutionPrismaRepository: reservar turno"]
+    EXEC -.-> DB[("PostgreSQL: sesiones, ejecuciones, uso e historial")]
+    CHAT --> UC["ProcessBusinessQuestionUseCase"]
+    UC --> RUN["AgentRunnerService y AgentRegistry"]
+    RUN --> AGENT["Agente seleccionado: instancia propia de Strands 1.25"]
+    AGENT -.-> MODEL["Modelo configurado: Bedrock / Gemini / OpenAI / Anthropic / Groq"]
+    AGENT --> TOOLS["Herramientas y hooks propios"]
+    TOOLS -.-> DATA[("agent_demo: clientes y compras")]
+    TOOLS -.-> KB["Conocimiento opcional: Bedrock KB / pgvector"]
+    AGENT --> AUDIT["Observador de uso y resultado"]
+    AUDIT --> CHAT
+    CHAT --> FIN["Finalizar ejecución e intercambio en transacción"]
+    FIN -.-> DB
+    CHAT --> OUT["JSON o eventos SSE"]
+    OUT --> HTTP
 ```
 
-Las etiquetas arquitectónicas de las guías del repositorio describen DDD/arquitectura hexagonal/Clean Architecture; el diagrama registra las relaciones confirmadas por imports y llamadas.
+La vista muestra el recorrido exitoso. Las ramas de error y reintento se
+explican en el [caso de uso principal](use-case/process-business-question.md).
 
-El HTML interactivo `docs/arquitectura.html` y sus recibos son un artefacto arquitectónico previo a esta migración, no la fuente vigente para la estructura HTTP. Para el estado Fastify, usa este documento y el código en `src/`.
+| Área | Implementación observada |
+| --- | --- |
+| HTTP | Fastify 5, prefijo `/chasis/v1`; controllers como plugins |
+| Contratos | Zod con validación y serialización; OpenAPI desde las rutas |
+| Aplicación | `ChatUseCase` orquesta sesiones y ejecuciones; `ProcessBusinessQuestionUseCase` despacha al runner |
+| Agentes | `IAgent.run`, registro por id; cada agente declara construcción, herramientas y hooks |
+| Persistencia | Prisma 7 y PostgreSQL; SQL directo restringido para tools y pgvector |
+| Composición | Awilix CLASSIC: nombres de constructor coinciden con el registro |
+| Seguridad | JWT HS256, scopes y filtros de propietario en chats |
+| Observabilidad | Winston y eventos seguros de progreso; uso de tokens reportado por SDK |
+| Verificación | Vitest, app.inject, cobertura V8, Biome y compilación TypeScript |
 
-Como ejemplo de uso del chasis, consulta la [arquitectura de referencia para recompensas y lealtad](architecture-reference/architecture.md). Es una propuesta separada del backend implementado y contiene vistas de componentes y alternativas de infraestructura AWS, Azure y Google Cloud.
+## Agentes, modelos y conocimiento
 
-## Índice de casos de uso de la API
+`business-question` selecciona `InsightsBusinessAgent` por defecto. El agente
+puede utilizar `execute_sql` sobre `agent_demo.customers` y
+`agent_demo.transactions`; `search_kb` se registra cuando hay conocimiento
+configurado. No se garantiza que todo mensaje produzca una consulta: el modelo
+decide las llamadas según la pregunta, el prompt y las herramientas disponibles.
 
-### Health
+Los ids `example.graph-workflow`, `example.graph-research` y
+`example.graph-summarize` permiten probar investigación y resumen. El grafo
+nativo de Strands enlaza dos nodos y tiene un límite propio de 120 segundos,
+además del deadline general del chat. No usa la herramienta SQL del principal.
 
-- [Verificar salud](use-case/health-check.md) — `GET /chasis/health`
+El proveedor conversacional y el de conocimiento son independientes. pgvector
+usa embeddings OpenAI de 1536 dimensiones y filtro por modelo de embedding.
+Los guardrails implementados evalúan entrada y salida únicamente para el agente
+principal con modelo Bedrock y configuración completa. No existe un guardrail
+universal de contenido para proveedores directos.
 
-### Integración de ejemplo
+## Datos y consistencia
 
-- [Consultar Pokémon por nombre](use-case/get-pokemon-by-name.md) — `GET /chasis/v1/generic/pokemon/:name`
-- [Consultar especie de Pokémon](use-case/get-pokemon-species.md) — `GET /chasis/v1/generic/pokemon-species/:name`
+- `test`: usuarios, direcciones, clientes técnicos, refresh tokens, chats,
+  intercambios, ejecuciones, snapshots de uso y fragmentos de conocimiento.
+- `agent_demo`: clientes y transacciones sintéticas compartidas. No son cuentas
+  de autenticación ni datos privados de cada usuario.
+- El índice único parcial impide dos ejecuciones `running` por sesión. La
+  reserva se toma antes de leer historial; el cierre exitoso y el intercambio
+  se confirman juntos. No hay una transacción abierta mientras responde el modelo.
+- `requestId` identifica un intento por sesión. Una repetición exitosa devuelve
+  el intercambio existente; no vuelve a generar. Un fallo exige una nueva clave.
+- El uso se persiste por invocación y puede existir sin intercambio exitoso.
+  Valores desconocidos son `null`; estos contadores no son una factura.
+- Eliminar la sesión elimina historial, ejecuciones y uso. No hay retención
+  independiente de auditoría ni aislamiento por usuario de los documentos de KB.
 
-### Usuarios
+Ver [datos y configuración](data/chats-agentes.md) y [ejecuciones](data/executions.md).
 
-- [Registrar usuario](use-case/register-user.md) — `POST /chasis/v1/users/register`
-- [Iniciar sesión](use-case/login-user.md) — `POST /chasis/v1/auth/login`
-- [Renovar tokens](use-case/refresh-tokens.md) — `POST /chasis/v1/auth/refresh`
-- [Cerrar sesión](use-case/logout.md) — `POST /chasis/v1/auth/logout`
-- [Consultar usuario actual](use-case/get-current-user.md) — `GET /chasis/v1/users/me`
-- [Listar usuarios](use-case/list-users.md) — `GET /chasis/v1/users`
+## Casos de uso implementados
 
-### Clientes de servicio
+| Módulo | Caso de uso |
+| --- | --- |
+| Agentes | [Procesar pregunta y guardar respuesta](use-case/process-business-question.md) |
+| Agentes / frontend | [Preguntar y recibir progreso SSE](use-case/send-chat-question-events.md) |
+| Chats | [Crear sesión](use-case/create-chat.md) · [Listar sesiones](use-case/list-chats.md) |
+| Chats | [Consultar sesión](use-case/get-chat.md) · [Renombrar](use-case/rename-chat.md) · [Eliminar](use-case/delete-chat.md) |
+| Chats | [Consultar historial](use-case/get-chat-history.md) · [Consultar ejecución](use-case/get-agent-execution.md) |
+| Usuarios | [Registrar](use-case/register-user.md) · [Listar](use-case/list-users.md) · [Consultar perfil](use-case/get-current-user.md) |
+| Autenticación | [Login](use-case/login-user.md) · [Renovar tokens](use-case/refresh-tokens.md) · [Logout](use-case/logout.md) |
+| Clientes técnicos | [Obtener token](use-case/client-credentials.md) · [Crear cliente](use-case/create-service-client.md) |
+| Clientes técnicos | [Rotar secreto](use-case/rotate-service-client-secret.md) · [Deshabilitar](use-case/disable-service-client.md) |
+| Operación | [Health](use-case/health-check.md) |
 
-- [Autenticación con credenciales de cliente](use-case/client-credentials.md) — `POST /chasis/v1/auth/client-credentials`
-- [Crear cliente de servicio](use-case/create-service-client.md) — `POST /chasis/v1/auth/service-clients`
-- [Rotar secreto de cliente](use-case/rotate-service-client-secret.md) — `POST /chasis/v1/auth/service-clients/:clientId/rotate-secret`
-- [Deshabilitar cliente de servicio](use-case/disable-service-client.md) — `PATCH /chasis/v1/auth/service-clients/:clientId/disable`
+Las rutas de chats requieren scope `user` y toman el propietario del claim `sub`.
+Un token técnico no sustituye automáticamente la identidad de un usuario del chat.
+El listado de usuarios exige `users:read`; la administración de clientes exige
+`service-clients:manage`. El registro público no concede esos permisos administrativos.
 
-## Autenticación y autorización
+## HTTP, errores y frontend
 
-Los JWT se firman con HS256 usando `JWT_SECRET`, con valores predeterminados de `15m` para tokens de acceso y `30d` para tokens de renovación. El listado paginado requiere `users:read`, el perfil actual requiere `user` y la administración de clientes requiere `service-clients:manage`. Los refresh tokens son de un solo uso; su hash se reemplaza en una transacción. Logout elimina el hash del refresh presentado; los access tokens emitidos continúan válidos hasta expirar aunque se cierre sesión o se deshabilite la identidad.
+Los handlers usan datos validados y resuelven casos de uso desde el scope Awilix.
+El error handler responde `{ code, message }` sin detalles internos; entradas
+inválidas reciben `422 VALIDATION_ERROR`. Los errores después de iniciar SSE
+viajan como evento `error` dentro del HTTP 200 ya abierto.
 
-La aplicación exige `JWT_SECRET` y `DATABASE_URL` al iniciar.
+SSE publica etapas, nombres públicos de herramientas y mensajes; no publica
+argumentos SQL, filas, razonamiento interno ni deltas de tokens. El cliente usa
+`fetch` POST con Bearer; el cierre del navegador no cancela la generación.
+CORS permite los orígenes configurados y expone `X-Request-Id`.
 
-## Validación y errores
+## Infraestructura y entrega
 
-Las rutas registran schemas Zod directamente en Fastify. Esto alimenta la validación, la inferencia de tipos, la serialización de respuestas y OpenAPI. Los datos inválidos en body, params o query devuelven HTTP `422` con `code: VALIDATION_ERROR`. Los JWT faltantes o inválidos devuelven HTTP `401`; los scopes ausentes o insuficientes devuelven `403/FORBIDDEN`.
+Compose contiene la API, PostgreSQL 15 con pgvector y utilidades Floci/SQS
+para el entorno AWS local. La API no usa SQS, DynamoDB ni EventBridge para el
+chat. La imagen Docker compila con Node.js 24 y copia `dist` a un runtime que
+solo instala dependencias de producción. No contiene Prisma CLI ni semillas.
 
-`DomainException` es convertido por el error handler global a su estado HTTP y `{ code, message }`. Un JSON mal formado devuelve `400/INVALID_JSON`; los errores desconocidos devuelven `500/INTERNAL_SERVER_ERROR` sin detalles internos.
+Las pipelines conservan generación de Prisma Client, cobertura y compilación.
+Azure también ejecuta Biome; GitHub incluye el análisis Sonar y Azure conserva
+su punto de configuración. Pueden desplegar en Railway según sus condiciones.
+No construyen imágenes ni levantan bases para las pruebas unitarias y no
+preparan la base automáticamente. El health HTTP no consulta activamente la
+base; el bootstrap sí exige una conexión inicial antes de abrir el listener.
 
-## Persistencia
+## Navegación y límites de evidencia
 
-Prisma 7 con `@prisma/adapter-pg` se conecta a PostgreSQL mediante `DATABASE_URL`. Los repositorios activos de usuarios y clientes de servicio usan modelos Prisma en el schema `test`. Los usuarios almacenan un hash bcrypt de la contraseña; los clientes de servicio almacenan un hash bcrypt del secreto, scopes y estado. Los refresh tokens se guardan como hashes en `test.refresh_tokens`.
+- [Inicio y despliegue](operations/puesta-en-marcha.md).
+- [Crear un agente](agents/crear-agente.md).
+- [Datos sintéticos y SQL](data/business-agents.md).
+- [Relación con el backend de referencia](data/reference-alignment.md).
+- [Instrucciones para colaboradores](../AGENTS.md).
 
-El schema también define `addresses`, pero ninguna ruta o caso de uso actual lo utiliza. Las migraciones están en `prisma/migrations/`.
+Los modelos, migraciones y pipelines describen artefactos del repositorio,
+no prueban que exista una base preparada o un despliegue. La integración con
+PostgreSQL, modelos reales, proxy SSE y concurrencia entre procesos debe
+validarse al iniciar el entorno. Los diagramas describen código; su revisión
+sintáctica o renderizado se informa por separado.
 
-## Integración externa y logging
-
-Winston emite logs JSON en consola. Un hook Fastify registra método, ruta, código de respuesta y duración sin incluir query strings ni cuerpos; el cliente HTTP registra metadatos de solicitudes/respuestas y errores.
-
-## Despliegue y verificación
-
-El Dockerfile construye con Node 24, genera el cliente Prisma, compila TypeScript y ejecuta `dist/main.js` en el puerto `3000`. Docker Compose define los contenedores de la aplicación, PostgreSQL, Floci y SQS admin; no aplica migraciones automáticamente, que se ejecutan con `npm run prisma:deploy` cuando corresponda. El código actual no contiene clientes del AWS SDK ni consumidores de eventos/colas; por eso esos servicios de Compose son soporte de infraestructura y no integraciones de aplicación evidenciadas.
-
-Las pruebas usan Vitest y `app.inject()` para HTTP; cubren rutas Fastify, validación, autenticación, scopes, errores, casos de uso, repositorios, JWT y cliente HTTP. Los scripts incluyen `npm run build`, `npm run test:run` y comandos Prisma.
-
-## Vacíos e inconsistencias de evidencia
-
-- El controller de health devuelve una respuesta literal y no comprueba la disponibilidad actual de la base de datos.
-- `GET /chasis/v1/users` devuelve un objeto paginado y OpenAPI documenta ese objeto.
-- `GET /chasis/v1/users/me` puede devolver `phone: null`; Zod refleja esa nulabilidad.
-- Las respuestas de error de los endpoints se describen en OpenAPI con schemas compartidos.
+La [propuesta histórica de lealtad](architecture-reference/architecture.md) es
+material de otro dominio, conservado como referencia y fuera del alcance
+funcional de este chasis.

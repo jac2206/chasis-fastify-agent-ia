@@ -5,5 +5,5 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  schemas  = ["test"]
+  schemas  = ["test", "agent_demo"]
 }

@@ -35,7 +35,7 @@ No recibe headers, parámetros de ruta, query ni body documentados.
 ### Éxito (`200`)
 
 ```json
-{ "status": "ok", "service": "chasis-fastify-back" }
+{ "status": "ok", "service": "chasis-fastify-agent-ia" }
 ```
 
 ### Errores

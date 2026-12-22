@@ -1,0 +1,12 @@
+model knowledge_chunks {
+  id              String                     @id @default(uuid()) @db.Uuid
+  source          String                     @db.VarChar(200)
+  content         String
+  embedding_model String                     @db.VarChar(200)
+  embedding       Unsupported("vector(1536)")
+  metadata        Json                       @default("{}")
+  created_at      DateTime                   @default(now()) @db.Timestamptz(6)
+
+  @@index([embedding_model])
+  @@schema("test")
+}

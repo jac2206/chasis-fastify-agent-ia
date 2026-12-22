@@ -1,0 +1,40 @@
+{
+  "customers": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "name": "Cliente Demo A",
+      "city": "Bogota"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "name": "Cliente Demo B",
+      "city": "Medellin"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "20000000-0000-4000-8000-000000000001",
+      "customer_id": "10000000-0000-4000-8000-000000000001",
+      "amount": "120000.00",
+      "currency": "COP",
+      "category": "tecnologia",
+      "occurred_at": "2026-12-01T10:00:00Z"
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000002",
+      "customer_id": "10000000-0000-4000-8000-000000000001",
+      "amount": "50000.00",
+      "currency": "COP",
+      "category": "alimentos",
+      "occurred_at": "2026-12-02T10:00:00Z"
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000003",
+      "customer_id": "10000000-0000-4000-8000-000000000002",
+      "amount": "80000.00",
+      "currency": "COP",
+      "category": "alimentos",
+      "occurred_at": "2026-12-03T10:00:00Z"
+    }
+  ]
+}

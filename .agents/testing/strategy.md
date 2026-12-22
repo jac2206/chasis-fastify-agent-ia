@@ -1,16 +1,40 @@
 # Estrategia de pruebas
 
-## Pirámide
+## Niveles y fuentes
 
 | Nivel | Objetivo | Herramientas |
 | --- | --- | --- |
-| Dominio/aplicación | Reglas, invariantes, errores y orquestación | Vitest + dobles |
-| Infraestructura | Repositorios Prisma/`pg`, mapeos, HTTP client, JWT, adaptadores | Vitest + mocks del borde |
-| HTTP | Ruta, validación, auth, scope, respuesta y error | Vitest + `app.inject()` |
+| Dominio y aplicación | Propiedad, reintento, idempotencia, timeout, orquestación y errores | Vitest y dobles tipados |
+| Infraestructura | Mapeos Prisma, reserva/cierre, factories, SDK hooks y restricciones SQL | Vitest con borde simulado |
+| HTTP | Rutas completas, Zod, JWT/scopes, cuerpos JSON, SSE y OpenAPI | app.inject |
+| Integración real | Migraciones, locks PostgreSQL, proveedor IA, SQL/KB y proxy SSE | Entorno de pruebas explícitamente autorizado |
 
-Todo criterio de aceptación de una spec debe poder rastrearse a una o más pruebas. Prioriza pruebas de caso de uso para acumulación/redención: saldo insuficiente, monto inválido, duplicado/idempotencia, expiración, reverso y concurrencia, según lo que la spec determine.
+Cada criterio de una spec debe poder rastrearse a una prueba. En este chasis
+priorizar sesiones ajenas, clave repetida, contenido cambiado, turno ocupado,
+uso informado en fallos, respuesta bloqueada y recuperación tras timeout.
+Conservar también las pruebas de usuarios, refresh de un solo uso y scopes.
+
+## Comandos y límites
+
+- `npm run test:run` ejecuta la suite una vez; `npm run test:coverage` es el
+  comando de ambas pipelines. `npm run build` comprueba compilación.
+- Para cambios Prisma, validar y generar sin conectarse a bases reales. No
+  aplicar migraciones ni semillas como parte de esta verificación.
+- Usar `DOTENV_CONFIG_PATH=__no_env_file__` para no cargar archivos de entorno.
+- Tests unitarios no llaman modelos, Bedrock, embeddings ni PostgreSQL real.
+  Sus resultados no demuestran compatibilidad externa ni concurrencia real.
+- `npm run mutation` es una verificación específica, no rutinaria.
 
 ## Cobertura
 
-La configuración excluye deliberadamente composición, interfaces, entidades y rutas/plugins controller HTTP de las métricas. La exclusión no elimina la necesidad de probarlas cuando haya comportamiento: usa `app.inject()` para contratos HTTP. No persigas porcentaje por sí solo: cubre decisiones y resultados observables. Las pruebas unitarias no deben conectarse a PostgreSQL; los cambios de schema/migración se validan con Prisma y, cuando aplique, con una prueba de integración separada.
+`vitest.config.ts` define inclusión y exclusiones. Composición, interfaces,
+entidades y controllers no se incluyen en la métrica; eso no elimina las pruebas
+HTTP. No modificar exclusiones para ocultar comportamiento sin cubrir ni perseguir
+un porcentaje aislado. Ver [patrones](patterns.md) y la skill local
+[vitest-backend](../skills/vitest-backend/SKILL.md).
+
+Las pruebas actuales de ejecución y repositorios usan dobles. Antes de producción
+comprobar dos peticiones simultáneas y expiración sobre PostgreSQL y el flujo de
+pregunta con el proveedor seleccionado, según la
+[guía operativa](../../docs/operations/puesta-en-marcha.md).
 

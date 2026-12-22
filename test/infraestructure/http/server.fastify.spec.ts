@@ -17,13 +17,157 @@ import { createServer } from "../../../src/server";
 
 describe("Fastify HTTP server", () => {
   let app: FastifyInstance | undefined;
+  it("preserves request identifiers and returns conflicts as JSON", async () => {
+    const original = container.registrations.chatUseCase;
+    const requestId = "10000000-0000-4000-8000-000000000001";
+    const send = vi
+      .fn()
+      .mockRejectedValue(
+        new DomainException(
+          "EXECUTION_IN_PROGRESS",
+          "Ya hay una pregunta en curso",
+          409,
+        ),
+      );
+    container.register({ chatUseCase: asValue({ send }) });
+    try {
+      app = createServer();
+      const token = new JwtAuthService().generateToken({
+        sub: "owner",
+        type: "access",
+        scopes: ["user"],
+      });
+      const response = await app.inject({
+        method: "POST",
+        url: "/chasis/v1/chats/13ec26bf-64ac-4e45-89d5-23795059f1af/exchanges",
+        headers: { authorization: `Bearer ${token}` },
+        payload: { question: "Pregunta", requestId },
+      });
+      expect(response.statusCode).toBe(409);
+      expect(response.headers["x-request-id"]).toBe(requestId);
+      expect(send).toHaveBeenCalledWith(
+        "owner",
+        expect.any(String),
+        "Pregunta",
+        undefined,
+        { requestId },
+      );
+    } finally {
+      container.register({ chatUseCase: original });
+    }
+  });
+
+  it("reads, renames, deletes and receives chat responses through authenticated SSE", async () => {
+    const original = container.registrations.chatUseCase;
+    const sessionId = "13ec26bf-64ac-4e45-89d5-23795059f1af";
+    const session = {
+      id: sessionId,
+      title: "Example",
+      createdAt: "2026-01-01",
+      updatedAt: "2026-01-01",
+    };
+    const find = vi.fn().mockResolvedValue(session);
+    const rename = vi.fn().mockResolvedValue({ ...session, title: "Renamed" });
+    const remove = vi.fn().mockResolvedValue(undefined);
+    const send = vi
+      .fn()
+      .mockImplementation(
+        async (
+          _user,
+          _session,
+          _question,
+          _agent,
+          options: { onProgress?: (event: unknown) => void },
+        ) => {
+          options.onProgress?.({ type: "thinking", message: "Pensando..." });
+          options.onProgress?.({
+            type: "tool_started",
+            tool: "execute_sql",
+            message: "Ejecutando execute_sql...",
+          });
+          options.onProgress?.({
+            type: "tool_finished",
+            tool: "execute_sql",
+            message: "Finalizo execute_sql",
+          });
+          return { answer: "Hello" };
+        },
+      );
+    container.register({ chatUseCase: asValue({ find, rename, remove, send }) });
+    try {
+      app = createServer();
+      const token = new JwtAuthService().generateToken({
+        sub: "owner",
+        type: "access",
+        scopes: ["user"],
+      });
+      const headers = { authorization: `Bearer ${token}` };
+      expect(
+        (
+          await app.inject({
+            method: "GET",
+            url: `/chasis/v1/chats/${sessionId}`,
+            headers,
+          })
+        ).statusCode,
+      ).toBe(200);
+      const renamed = await app.inject({
+        method: "PATCH",
+        url: `/chasis/v1/chats/${sessionId}`,
+        headers,
+        payload: { title: "Renamed" },
+      });
+      expect(renamed.json().title).toBe("Renamed");
+      expect(rename).toHaveBeenCalledWith("owner", sessionId, "Renamed");
+      const events = await app.inject({
+        method: "POST",
+        url: `/chasis/v1/chats/${sessionId}/exchanges/events`,
+        headers,
+        payload: { question: "Hi", agentId: "business-question" },
+      });
+      expect(events.headers["content-type"]).toContain("text/event-stream");
+      expect(events.body).toContain("event: accepted");
+      expect(events.body).toContain("event: completed");
+      expect(send).toHaveBeenCalledWith(
+        "owner",
+        sessionId,
+        "Hi",
+        "business-question",
+        expect.objectContaining({
+          requestId: expect.any(String),
+          onProgress: expect.any(Function),
+        }),
+      );
+      expect(events.body).toContain("event: thinking");
+      expect(events.body).toContain("event: tool_started");
+      expect(events.body).toContain("event: tool_finished");
+      const docs = await app.inject({ method: "GET", url: "/docs/json" });
+      const responses =
+        docs.json().paths["/chasis/v1/chats/{sessionId}/exchanges/events"].post
+          .responses;
+      expect(responses["200"].content["text/event-stream"]).toBeDefined();
+      expect(responses["401"].content["application/json"]).toBeDefined();
+      expect(
+        (
+          await app.inject({
+            method: "DELETE",
+            url: `/chasis/v1/chats/${sessionId}`,
+            headers,
+          })
+        ).statusCode,
+      ).toBe(204);
+      expect(remove).toHaveBeenCalledWith("owner", sessionId);
+    } finally {
+      container.register({ chatUseCase: original });
+    }
+  });
 
   afterEach(async () => {
     await app?.close();
     app = undefined;
   });
 
-  it("serves the health endpoint with the Fastify chasis name", async () => {
+  it("serves the health endpoint with the agents chasis name", async () => {
     app = createServer();
 
     const response = await app.inject({
@@ -34,8 +178,16 @@ describe("Fastify HTTP server", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
       status: "ok",
-      service: "chasis-fastify-back",
+      service: "chasis-fastify-agent-ia",
     });
+  });
+
+  it("requires authentication for chat sessions and documents their routes", async () => {
+    app = createServer();
+    const response = await app.inject({ method: "GET", url: "/chasis/v1/chats/" });
+    expect(response.statusCode).toBe(401);
+    const docs = await app.inject({ method: "GET", url: "/docs/json" });
+    expect(docs.json().paths["/chasis/v1/chats/{sessionId}/exchanges"]).toBeDefined();
   });
 
   it("allows configured browser origins with credentials", async () => {
@@ -281,7 +433,6 @@ describe("Fastify HTTP server", () => {
         "/chasis/health": expect.any(Object),
         "/chasis/v1/users/register": expect.any(Object),
         "/chasis/v1/auth/logout": expect.objectContaining({ post: expect.any(Object) }),
-        "/chasis/v1/generic/pokemon/{name}": expect.any(Object),
       }),
       components: {
         securitySchemes: {
@@ -373,69 +524,6 @@ describe("Fastify HTTP server", () => {
         refreshTokenRepository: originalRepository,
         userRepository: originalUsers,
       });
-    }
-  });
-
-  it("serves and documents the species endpoint", async () => {
-    const original = container.registrations.getPokemonSpeciesUseCase;
-    const execute = vi.fn().mockResolvedValue({ id: 25, name: "pikachu" });
-    container.register({ getPokemonSpeciesUseCase: asValue({ execute }) });
-    try {
-      app = createServer();
-      const response = await app.inject({
-        method: "GET",
-        url: "/chasis/v1/generic/pokemon-species/pikachu",
-      });
-      expect(response.statusCode).toBe(200);
-      expect(response.json()).toEqual({ id: 25, name: "pikachu" });
-      expect(execute).toHaveBeenCalledWith("pikachu");
-      const docs = await app.inject({ method: "GET", url: "/docs/json" });
-      expect(docs.json().paths).toHaveProperty(
-        "/chasis/v1/generic/pokemon-species/{name}",
-      );
-    } finally {
-      container.register({ getPokemonSpeciesUseCase: original });
-    }
-  });
-  it.each([
-    [404, "POKEMON_SPECIES_NOT_FOUND"],
-    [502, "EXTERNAL_SERVICE_ERROR"],
-  ])("returns species integration error %s", async (statusCode, code) => {
-    const original = container.registrations.getPokemonSpeciesUseCase;
-    const execute = vi
-      .fn()
-      .mockRejectedValue(new DomainException(code, "Unavailable", statusCode));
-    container.register({ getPokemonSpeciesUseCase: asValue({ execute }) });
-    try {
-      app = createServer();
-      const response = await app.inject({
-        method: "GET",
-        url: "/chasis/v1/generic/pokemon-species/unknown",
-      });
-      expect(response.statusCode).toBe(statusCode);
-      expect(response.json()).toMatchObject({ code });
-    } finally {
-      container.register({ getPokemonSpeciesUseCase: original });
-    }
-  });
-
-  it("serves the Pokemon integration through the original public route", async () => {
-    const original = container.registrations.getPokemonXNameUseCase;
-    const execute = vi
-      .fn()
-      .mockResolvedValue({ name: "pikachu", height: 4, weight: 60 });
-    container.register({ getPokemonXNameUseCase: asValue({ execute }) });
-    try {
-      app = createServer();
-      const response = await app.inject({
-        method: "GET",
-        url: "/chasis/v1/generic/pokemon/pikachu",
-      });
-      expect(response.statusCode).toBe(200);
-      expect(response.json()).toEqual({ name: "pikachu", height: 4, weight: 60 });
-      expect(execute).toHaveBeenCalledWith("pikachu");
-    } finally {
-      container.register({ getPokemonXNameUseCase: original });
     }
   });
 });

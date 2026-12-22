@@ -34,18 +34,29 @@ export const createServer = () => {
       callback(new Error("Not allowed by CORS"), false);
     },
     credentials: true,
+    exposedHeaders: ["X-Request-Id"],
   });
 
   app.register(fastifySwagger, {
     openapi: {
-      info: { title: "Chasis Fastify API", version: "1.0.0" },
+      info: { title: "Chasis Fastify Agent IA API", version: "1.0.0" },
       components: {
         securitySchemes: {
           bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
         },
       },
     },
-    transform: jsonSchemaTransform,
+    transform: (input) => {
+      const result = jsonSchemaTransform(input);
+      if (input.url.endsWith("/exchanges/events") && result.schema.response) {
+        const responses = result.schema.response as Record<string, unknown>;
+        responses["200"] = {
+          description: "Eventos SSE de progreso y resultado",
+          content: { "text/event-stream": { schema: { type: "string" } } },
+        };
+      }
+      return result;
+    },
     transformObject: jsonSchemaTransformObject,
   });
 

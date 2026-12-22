@@ -1,8 +1,8 @@
-# 🧱 Chasis Fastify Back
+# 🧱 Chasis Fastify Agent IA
 
 Backend base profesional construido con:
 
-**Fastify 5 + TypeScript + Clean Architecture + DDD + Arquitectura Hexagonal + Prisma + PostgreSQL + Awilix + Zod + OpenAPI/Swagger + JWT + Winston + Vitest + Biome + Docker + Floci**
+**Fastify 5 + Strands Agents 1.25.0 + TypeScript + Clean Architecture + DDD + Arquitectura Hexagonal + Prisma + PostgreSQL + Awilix + Zod + OpenAPI/Swagger + JWT + Winston + Vitest + Biome + Docker + Floci**
 
 ---
 
@@ -43,6 +43,7 @@ src/
 ├── config/
 ├── domain/
 ├── infraestructure/
+│   ├── agents/            # modelos, prompts, tools, hooks y conocimiento
 │   ├── controllers/       # plugins Fastify; v1/index.ts los agrupa
 │   ├── hooks/             # autenticación, errores
 │   ├── plugins/           # scope y logging de solicitudes
@@ -51,7 +52,7 @@ src/
 │   ├── adapters/          # integraciones externas
 │   ├── http/http-client.ts
 │   ├── logger/
-│   ├── services/          # servicio de health aún no usado por el controller
+│   ├── services/          # runner, configuración, guardrails y conocimiento
 │   └── security/
 ├── generated/prisma/      # Prisma Client generado; no editar
 ├── main.ts
@@ -71,13 +72,103 @@ La regla principal es que el **Domain no depende de Infrastructure**.
 
 ---
 
+# 🤖 Agentes con Strands Agents
+
+El chasis conserva los módulos y herramientas descritos en este README y agrega
+agentes con **Strands Agents 1.25.0**, chats persistentes y progreso por HTTP SSE.
+
+### Estructura y responsabilidades
+
+`InsightsBusinessAgent` es el agente principal. Recibe una pregunta, puede generar
+un SELECT sobre datos sintéticos mediante `execute_sql` y devuelve una respuesta
+en español. También puede utilizar `search_kb` cuando se configura conocimiento.
+Cada agente construye su instancia, prompt, herramientas, hooks y salida
+estructurada. El runner selecciona el agente por registro.
+
+```text
+Chat controller → ChatUseCase → ProcessBusinessQuestionUseCase
+                                  ↓
+                       AgentRunnerService → AgentRegistry
+                                                ↓
+                                Agente con sus tools y hooks
+```
+
+Los agentes viven en `src/infraestructure/agents/`. Los nodos de investigación y
+resumen muestran una composición multiagente con modelos configurables por rol.
+No se requiere crear un servicio por cada agente.
+
+### Proveedores y configuración
+
+| Proveedor | AGENT_PROVIDER | Configuración adicional |
+| --- | --- | --- |
+| Bedrock | `bedrock` | `AWS_REGION` e identidad AWS con acceso al modelo |
+| Gemini | `gemini` | `GOOGLE_API_KEY` |
+| OpenAI | `openai` | `OPENAI_API_KEY` |
+| Anthropic | `anthropic` | `ANTHROPIC_API_KEY` |
+| Groq | `groq` | `GROQ_API_KEY` |
+
+`AGENT_MODEL` indica el modelo del proveedor seleccionado. `AGENT_ID` es opcional
+y usa `business-question` por defecto. Los pares `RESEARCH_AGENT_PROVIDER/MODEL`
+y `SUMMARY_AGENT_PROVIDER/MODEL` permiten configurar los nodos del grafo.
+`AGENT_TIMEOUT_MS` tiene un valor predeterminado de 120000 ms.
+
+El modelo debe admitir las herramientas y la salida estructurada usadas.
+Conocimiento puede usar Bedrock Knowledge Bases o pgvector mediante
+`KNOWLEDGE_PROVIDER`; pgvector usa embeddings OpenAI de 1536 dimensiones.
+Los guardrails de contenido implementados son opcionales del principal con
+modelo Bedrock. Los proveedores directos no invocan Bedrock para guardrails.
+
+### Chats, historial y consumo
+
+Las rutas de chats requieren JWT de usuario y scope `user`. El servidor obtiene
+propietario e historial; el cliente no los proporciona como datos confiables.
+
+| Operación | Ruta bajo `/chasis/v1` |
+| --- | --- |
+| Crear / listar sesiones | `POST /chats/` · `GET /chats/` |
+| Consultar / renombrar / eliminar | `GET /chats/:sessionId` · `PATCH /chats/:sessionId` · `DELETE /chats/:sessionId` |
+| Consultar historial | `GET /chats/:sessionId/exchanges` |
+| Preguntar con respuesta JSON | `POST /chats/:sessionId/exchanges` |
+| Preguntar con progreso SSE | `POST /chats/:sessionId/exchanges/events` |
+| Consultar una ejecución | `GET /chats/:sessionId/executions/:requestId` |
+
+Las preguntas reciben `question`, `agentId` opcional y `requestId` UUID opcional.
+La misma clave permite recuperar un intercambio exitoso sin volver a generar.
+Se admite una ejecución activa por sesión y se conserva el uso informado por
+invocación, también en fallos; los contadores desconocidos quedan en null.
+
+SSE publica `thinking`, `tool_started`, `tool_finished` y resultado/error, además
+de eventos de aceptación e inicio. El frontend puede mostrar “Pensando…” y
+“Ejecutando execute_sql…”. No transmite SQL, filas, razonamiento ni deltas de
+tokens. Se consume mediante fetch POST autenticado.
+
+### Datos de prueba y documentación
+
+`seeds/business-data.json` contiene clientes y compras sintéticas, independientes
+de los usuarios de login. `npm run seed:business` los carga explícitamente en
+`agent_demo` para probar la herramienta SQL; no se ejecuta al iniciar la API ni
+en las pruebas unitarias. La semilla suma 250000 COP. pgvector está disponible
+en la imagen PostgreSQL de Compose, pero las migraciones y semillas se aplican
+cuando se prepare el entorno.
+
+- [Visión general y casos de uso](docs/main.md).
+- [Crear un agente con sus herramientas y hooks](docs/agents/crear-agente.md).
+- [Configuración y datos](docs/data/chats-agentes.md).
+- [Flujo de pregunta de negocio](docs/use-case/process-business-question.md).
+- [Progreso SSE para el frontend](docs/use-case/send-chat-question-events.md).
+- [Ejecuciones, tokens e idempotencia](docs/data/executions.md).
+- [Datos sintéticos y restricciones SQL](docs/data/business-agents.md).
+- [Puesta en marcha](docs/operations/puesta-en-marcha.md).
+
+---
+
 # 📦 Instalación
 
 Requisitos:
 
 * Node.js 24+
 * npm
-* PostgreSQL
+* PostgreSQL con pgvector para las migraciones de conocimiento
 * Docker Desktop
 * AWS CLI
 
@@ -189,6 +280,12 @@ test
 ├── users
 ├── addresses
 ├── service_clients
+├── refresh_tokens
+├── chat_sessions
+├── chat_exchanges
+├── agent_executions
+├── agent_execution_usage
+├── knowledge_chunks
 └── document_type (enum)
 ```
 
@@ -270,7 +367,9 @@ El script `scripts/aws-init.sh` crea recursos locales de ejemplo en Floci:
 * Parameter Store bajo `/chasis/local`
 * DynamoDB table `chasis-users`
 
-Estos recursos son para desarrollo local. El código actual no integra un AWS SDK ni consume esas colas o servicios.
+Estos recursos son para desarrollo local. Los agentes integran los SDK de Bedrock
+para modelos, conocimiento y guardrails cuando se selecciona AWS. El chat guarda
+sesiones y mensajes en PostgreSQL; no utiliza esas colas ni DynamoDB.
 
 Los recursos iniciales se crean automáticamente mediante:
 
@@ -643,11 +742,6 @@ Authorization: Bearer <token>
 
 # ✅ Validación
 
-El chasis conserva `GET /chasis/v1/generic/pokemon/:name` como ejemplo público
-de integración saliente con PokeAPI. Devuelve `name`, `height` y `weight`.
-Un fallo del servicio externo se traduce al error `404 POKEMON_NOT_FOUND`,
-conforme al contrato de este ejemplo.
-
 Los datos de entrada se validan utilizando **Zod**.
 
 Los schemas se encuentran en:
@@ -758,8 +852,9 @@ Validar:
 npm run check
 ```
 
-La verificación de Biome forma parte de las dos pipelines. Excluye los HTML y
-JSON generados bajo `docs/`; el código fuente y las pruebas siguen incluidos.
+La verificación de Biome forma parte de Azure Pipelines; GitHub Actions conserva
+su flujo de pruebas, build y Sonar. Biome excluye artefactos generados de
+`.archify/`, el cliente Prisma y HTML/JSON de `docs/`; código y pruebas siguen incluidos.
 
 ---
 
