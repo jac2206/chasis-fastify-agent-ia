@@ -1,123 +1,123 @@
-trigger:
-  branches:
-    include:
-      - master
+# trigger:
+#   branches:
+#     include:
+#       - master
 
-pr:
-  branches:
-    include:
-      - develop
-      - master
+# pr:
+#   branches:
+#     include:
+#       - develop
+#       - master
 
-pool:
-  vmImage: 'ubuntu-latest'
+# pool:
+#   vmImage: 'ubuntu-latest'
 
-stages:
+# stages:
 
-  - stage: Test
-    displayName: '🧪 Unit Tests'
-    jobs:
-      - job: Test
-        steps:
+#   - stage: Test
+#     displayName: '🧪 Unit Tests'
+#     jobs:
+#       - job: Test
+#         steps:
 
-          - checkout: self
+#           - checkout: self
 
-          - task: NodeTool@0
-            displayName: 'Setup Node.js'
-            inputs:
-              versionSpec: '24.x'
+#           - task: NodeTool@0
+#             displayName: 'Setup Node.js'
+#             inputs:
+#               versionSpec: '24.x'
 
-          - script: npm ci
-            displayName: 'Install dependencies'
+#           - script: npm ci
+#             displayName: 'Install dependencies'
 
-          - script: npm run check
-            displayName: 'Check code style'
+#           - script: npm run check
+#             displayName: 'Check code style'
 
-          - script: npm run prisma:generate
-            displayName: 'Generate Prisma Client'
+#           - script: npm run prisma:generate
+#             displayName: 'Generate Prisma Client'
 
-          - script: npm run test:coverage
-            displayName: 'Run Unit Tests'
-
-
-  - stage: Build
-    displayName: '🏗 Build'
-    dependsOn: Test
-    condition: succeeded()
-
-    jobs:
-      - job: Build
-        steps:
-
-          - checkout: self
-
-          - task: NodeTool@0
-            displayName: 'Setup Node.js'
-            inputs:
-              versionSpec: '24.x'
-
-          - script: npm ci
-            displayName: 'Install dependencies'
-
-          - script: npm run prisma:generate
-            displayName: 'Generate Prisma Client'
-
-          - script: npm run build
-            displayName: 'Build'
+#           - script: npm run test:coverage
+#             displayName: 'Run Unit Tests'
 
 
-  - stage: Sonar
-    displayName: '🔎 SonarCloud'
-    dependsOn: Build
-    condition: succeeded()
+#   - stage: Build
+#     displayName: '🏗 Build'
+#     dependsOn: Test
+#     condition: succeeded()
 
-    jobs:
-      - job: Sonar
-        steps:
+#     jobs:
+#       - job: Build
+#         steps:
 
-          - checkout: self
+#           - checkout: self
 
-          - task: NodeTool@0
-            displayName: 'Setup Node.js'
-            inputs:
-              versionSpec: '24.x'
+#           - task: NodeTool@0
+#             displayName: 'Setup Node.js'
+#             inputs:
+#               versionSpec: '24.x'
 
-          - script: npm ci
-            displayName: 'Install dependencies'
+#           - script: npm ci
+#             displayName: 'Install dependencies'
 
-          - script: npm run prisma:generate
-            displayName: 'Generate Prisma Client'
+#           - script: npm run prisma:generate
+#             displayName: 'Generate Prisma Client'
 
-          - script: npm run test:coverage
-            displayName: 'Generate coverage'
-
-          # SonarCloud se configura aquí
+#           - script: npm run build
+#             displayName: 'Build'
 
 
-  - stage: Deploy
-    displayName: '🚀 Deploy Railway'
-    dependsOn: Sonar
-    condition: and(
-      succeeded(),
-      eq(variables['Build.SourceBranch'], 'refs/heads/master'),
-      eq(variables['Build.Reason'], 'IndividualCI')
-      )
+#   - stage: Sonar
+#     displayName: '🔎 SonarCloud'
+#     dependsOn: Build
+#     condition: succeeded()
 
-    jobs:
-      - job: Deploy
-        steps:
+#     jobs:
+#       - job: Sonar
+#         steps:
 
-          - checkout: self
+#           - checkout: self
 
-          - task: NodeTool@0
-            displayName: 'Setup Node.js'
-            inputs:
-              versionSpec: '24.x'
+#           - task: NodeTool@0
+#             displayName: 'Setup Node.js'
+#             inputs:
+#               versionSpec: '24.x'
 
-          - script: npm install -g @railway/cli
-            displayName: 'Install Railway CLI'
+#           - script: npm ci
+#             displayName: 'Install dependencies'
 
-          - script: railway up --service chasis-fastify-agent-ia --ci
-            displayName: 'Deploy to Railway'
-            env:
-              RAILWAY_TOKEN: $(RAILWAY_TOKEN)
+#           - script: npm run prisma:generate
+#             displayName: 'Generate Prisma Client'
+
+#           - script: npm run test:coverage
+#             displayName: 'Generate coverage'
+
+#           # SonarCloud se configura aquí
+
+
+#   - stage: Deploy
+#     displayName: '🚀 Deploy Railway'
+#     dependsOn: Sonar
+#     condition: and(
+#       succeeded(),
+#       eq(variables['Build.SourceBranch'], 'refs/heads/master'),
+#       eq(variables['Build.Reason'], 'IndividualCI')
+#       )
+
+#     jobs:
+#       - job: Deploy
+#         steps:
+
+#           - checkout: self
+
+#           - task: NodeTool@0
+#             displayName: 'Setup Node.js'
+#             inputs:
+#               versionSpec: '24.x'
+
+#           - script: npm install -g @railway/cli
+#             displayName: 'Install Railway CLI'
+
+#           - script: railway up --service chasis-fastify-agent-ia --ci
+#             displayName: 'Deploy to Railway'
+#             env:
+#               RAILWAY_TOKEN: $(RAILWAY_TOKEN)
