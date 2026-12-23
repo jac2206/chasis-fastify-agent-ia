@@ -30,6 +30,12 @@ import { AfterInvocationEvent } from "@strands-agents/sdk";
 import { GraphExampleResearchAgent } from "../../../src/infraestructure/agents/graph-example-research.agent";
 import { GraphExampleSummarizeAgent } from "../../../src/infraestructure/agents/graph-example-summarize.agent";
 import { InsightsBusinessAgent } from "../../../src/infraestructure/agents/insights-business.agent";
+import {
+  BUSINESS_QUESTION_PROMPT_METADATA,
+  buildBusinessQuestionPrompt,
+} from "../../../src/infraestructure/agents/prompts/business-question.system";
+import { GRAPH_RESEARCH_PROMPT_METADATA } from "../../../src/infraestructure/agents/prompts/graph-example-research.system";
+import { GRAPH_SUMMARIZE_PROMPT_METADATA } from "../../../src/infraestructure/agents/prompts/graph-example-summarize.system";
 
 describe("construction owned by each agent", () => {
   const config = {
@@ -71,6 +77,20 @@ describe("construction owned by each agent", () => {
     expect(fake.addHook).toHaveBeenCalledTimes(4);
     expect(guards.assessOutput).toHaveBeenCalledWith(result.answer, "gemini");
     expect(result.totalTokens).toBe(30);
+    expect(result.runs[0]).toMatchObject({
+      promptId: BUSINESS_QUESTION_PROMPT_METADATA.id,
+      promptVersion: BUSINESS_QUESTION_PROMPT_METADATA.version,
+    });
+  });
+  it("interpolates the supplied schema in both the catalog and SQL instructions", () => {
+    const prompt = buildBusinessQuestionPrompt({ schema: "agent_demo" });
+    expect(prompt).toContain("agent_demo.customers(id UUID");
+    expect(prompt).toContain("agent_demo.transactions(id UUID");
+    const otherPrompt = buildBusinessQuestionPrompt({ schema: "otro_esquema" });
+    expect(otherPrompt).toContain("otro_esquema.customers(id UUID");
+    expect(otherPrompt).toContain("otro_esquema.transactions(id UUID");
+    expect(otherPrompt).toContain("otro_esquema.customers y otro_esquema.transactions");
+    expect(otherPrompt).not.toContain("agent_demo.customers");
   });
   it("does not build or invoke a model when guardrails block the question", async () => {
     guards.assessInput.mockResolvedValue(false);
@@ -102,7 +122,13 @@ describe("construction owned by each agent", () => {
     });
     expect(onUsage).toHaveBeenCalledWith(
       expect.any(String),
-      expect.objectContaining({ inputTokens: 20, outputTokens: 10, totalTokens: 30 }),
+      expect.objectContaining({
+        inputTokens: 20,
+        outputTokens: 10,
+        totalTokens: 30,
+        promptId: BUSINESS_QUESTION_PROMPT_METADATA.id,
+        promptVersion: BUSINESS_QUESTION_PROMPT_METADATA.version,
+      }),
     );
     expect(onUsage.mock.invocationCallOrder[0]).toBeLessThan(
       guards.assessOutput.mock.invocationCallOrder[0],
@@ -133,5 +159,39 @@ describe("construction owned by each agent", () => {
     expect(fake.kb).not.toHaveBeenCalled();
     expect(fake.build.mock.calls[0][2]).toEqual([]);
     expect(fake.addHook).toHaveBeenCalledTimes(2);
+  });
+  it("runs the research node and preserves its structured findings and model usage", async () => {
+    fake.invoke.mockResolvedValue({
+      structuredOutput: { findings: ["Hallazgo"] },
+      metrics: {
+        accumulatedUsage: { inputTokens: 4, outputTokens: 2, totalTokens: 6 },
+      },
+    });
+    const signal = new AbortController().signal;
+    const result = await new GraphExampleResearchAgent(config, logger, knowledge).run(
+      "Pregunta",
+      { signal },
+    );
+    expect(JSON.parse(result.answer)).toEqual({ findings: ["Hallazgo"] });
+    expect(fake.invoke).toHaveBeenCalledWith("Pregunta", { cancelSignal: signal });
+    expect(result.runs[0]).toMatchObject({
+      role: "graph-research",
+      totalTokens: 6,
+      promptId: GRAPH_RESEARCH_PROMPT_METADATA.id,
+      promptVersion: GRAPH_RESEARCH_PROMPT_METADATA.version,
+    });
+  });
+  it("runs the summary node and maps invalid output to a safe error", async () => {
+    const agent = new GraphExampleSummarizeAgent(config, logger);
+    const result = await agent.run("Pregunta", {});
+    expect(result.answer).toBe("El total es 250000 COP");
+    expect(result.runs[0]).toMatchObject({
+      promptId: GRAPH_SUMMARIZE_PROMPT_METADATA.id,
+      promptVersion: GRAPH_SUMMARIZE_PROMPT_METADATA.version,
+    });
+    fake.invoke.mockResolvedValue({ structuredOutput: {} });
+    await expect(agent.run("Pregunta", {})).rejects.toMatchObject({
+      code: "AGENT_UNAVAILABLE",
+    });
   });
 });

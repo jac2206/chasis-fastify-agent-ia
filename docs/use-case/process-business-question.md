@@ -1,6 +1,6 @@
 # Caso de uso: Procesar una pregunta de negocio
 
-> **Endpoint:** POST `/chasis/v1/chats/:sessionId/exchanges`  
+> **Endpoint:** POST `/chasis-agent/v1/chats/:sessionId/exchanges`<br>
 > **Versión:** v1
 
 ## Descripción

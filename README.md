@@ -97,6 +97,12 @@ Los agentes viven en `src/infraestructure/agents/`. Los nodos de investigación 
 resumen muestran una composición multiagente con modelos configurables por rol.
 No se requiere crear un servicio por cada agente.
 
+Ese recorrido es el chat implementado actualmente: todos sus agentes pasan por
+`ProcessBusinessQuestionUseCase`, aunque cada uno puede tener otra responsabilidad.
+Una operación distinta puede tener su propio caso de uso e invocar el puerto del
+runner; debe integrar explícitamente las capacidades de chat que necesite. La
+[guía de agentes](docs/agents/crear-agente.md) explica ambas opciones.
+
 ### Proveedores y configuración
 
 | Proveedor | AGENT_PROVIDER | Configuración adicional |
@@ -112,9 +118,16 @@ y usa `business-question` por defecto. Los pares `RESEARCH_AGENT_PROVIDER/MODEL`
 y `SUMMARY_AGENT_PROVIDER/MODEL` permiten configurar los nodos del grafo.
 `AGENT_TIMEOUT_MS` tiene un valor predeterminado de 120000 ms.
 
+Si se omite `AGENT_PROVIDER` y se configura `AGENT_MODEL`, el proveedor es
+Bedrock. Sin modelo configurado no se puede ejecutar un agente. Consulta
+[.env.example](.env.example) para las variables; para Gemini configura
+`AGENT_PROVIDER=gemini`, su modelo y `GOOGLE_API_KEY`.
+
 El modelo debe admitir las herramientas y la salida estructurada usadas.
 Conocimiento puede usar Bedrock Knowledge Bases o pgvector mediante
-`KNOWLEDGE_PROVIDER`; pgvector usa embeddings OpenAI de 1536 dimensiones.
+`KNOWLEDGE_PROVIDER`; pgvector usa embeddings OpenAI o Gemini de 1536 dimensiones.
+Configura `EMBEDDING_PROVIDER=gemini` y `GOOGLE_API_KEY` para usar Gemini;
+si se omite el proveedor de embeddings se conserva OpenAI por compatibilidad.
 Los guardrails de contenido implementados son opcionales del principal con
 modelo Bedrock. Los proveedores directos no invocan Bedrock para guardrails.
 
@@ -123,7 +136,7 @@ modelo Bedrock. Los proveedores directos no invocan Bedrock para guardrails.
 Las rutas de chats requieren JWT de usuario y scope `user`. El servidor obtiene
 propietario e historial; el cliente no los proporciona como datos confiables.
 
-| Operación | Ruta bajo `/chasis/v1` |
+| Operación | Ruta bajo `/chasis-agent/v1` |
 | --- | --- |
 | Crear / listar sesiones | `POST /chats/` · `GET /chats/` |
 | Consultar / renombrar / eliminar | `GET /chats/:sessionId` · `PATCH /chats/:sessionId` · `DELETE /chats/:sessionId` |
@@ -147,16 +160,21 @@ tokens. Se consume mediante fetch POST autenticado.
 `seeds/business-data.json` contiene clientes y compras sintéticas, independientes
 de los usuarios de login. `npm run seed:business` los carga explícitamente en
 `agent_demo` para probar la herramienta SQL; no se ejecuta al iniciar la API ni
-en las pruebas unitarias. La semilla suma 250000 COP. pgvector está disponible
+en las pruebas unitarias. La semilla suma 2445000 COP y 325 USD por separado. pgvector está disponible
 en la imagen PostgreSQL de Compose, pero las migraciones y semillas se aplican
 cuando se prepare el entorno.
 
 - [Visión general y casos de uso](docs/main.md).
 - [Crear un agente con sus herramientas y hooks](docs/agents/crear-agente.md).
+- La guía de agentes también explica el versionado de prompts y sus parámetros.
+- [Arquitectura del chasis y propuesta AWS](docs/architecture/architecture.md).
+- [Crear el entorno y entender cada variable](docs/operations/variables-entorno.md).
+- [Configurar proveedores, credenciales y modelos](docs/operations/proveedores-llm.md).
 - [Configuración y datos](docs/data/chats-agentes.md).
 - [Flujo de pregunta de negocio](docs/use-case/process-business-question.md).
 - [Progreso SSE para el frontend](docs/use-case/send-chat-question-events.md).
 - [Ejecuciones, tokens e idempotencia](docs/data/executions.md).
+- [Modelo de usuarios, direcciones y autenticación](docs/data/usuarios-autenticacion.md).
 - [Datos sintéticos y restricciones SQL](docs/data/business-agents.md).
 - [Puesta en marcha](docs/operations/puesta-en-marcha.md).
 
@@ -189,6 +207,11 @@ git add --renormalize .
 ```
 
 Configurar las variables de entorno:
+
+Copia `.env.example` a `.env` y completa los valores para tu entorno. En
+PowerShell, si aún no existe `.env`, puedes ejecutar `Copy-Item .env.example .env`.
+No sobrescribas una configuración existente. La [guía de variables](docs/operations/variables-entorno.md)
+explica proveedores, agentes, conocimiento y embeddings.
 
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE"
@@ -364,7 +387,7 @@ El script `scripts/aws-init.sh` crea recursos locales de ejemplo en Floci:
 * SQS queue `chasis-local-queue`
 * Secrets Manager secret `chasis-local`
 * EventBridge bus `chasis-local`
-* Parameter Store bajo `/chasis/local`
+* Parameter Store bajo `/chasis-agent/local`
 * DynamoDB table `chasis-users`
 
 Estos recursos son para desarrollo local. Los agentes integran los SDK de Bedrock
@@ -428,7 +451,7 @@ Consultar parámetros:
 
 ```bash
 aws --endpoint-url=http://localhost:4566 ssm get-parameters-by-path \
-  --path /chasis/local
+  --path /chasis-agent/local
 ```
 
 ### Recursos iniciales
@@ -567,7 +590,7 @@ http://floci:4566
 Para PostgreSQL:
 
 ```text
-postgresql://postgres:postgres@db:5432/test_db
+postgresql://postgres:postgres@db:5432/agent_db
 ```
 
 ---
@@ -659,13 +682,13 @@ El módulo `auth` expone tres flujos:
 
 | Endpoint | Uso | Respuesta |
 | --- | --- | --- |
-| `POST /chasis/v1/auth/login` | Login de usuario | Access token + refresh token |
-| `POST /chasis/v1/auth/refresh` | Renovar sesión móvil | Nuevo access token + refresh token |
-| `POST /chasis/v1/auth/logout` | Cerrar una sesión | Revoca el refresh token presentado; HTTP 204 |
-| `POST /chasis/v1/auth/client-credentials` | Server-to-server | Access token |
-| `POST /chasis/v1/auth/service-clients` | Crear cliente técnico | Client ID + secreto (una vez) |
-| `POST /chasis/v1/auth/service-clients/:clientId/rotate-secret` | Rotar secreto | Nuevo secreto (una vez) |
-| `PATCH /chasis/v1/auth/service-clients/:clientId/disable` | Desactivar cliente | Estado |
+| `POST /chasis-agent/v1/auth/login` | Login de usuario | Access token + refresh token |
+| `POST /chasis-agent/v1/auth/refresh` | Renovar sesión móvil | Nuevo access token + refresh token |
+| `POST /chasis-agent/v1/auth/logout` | Cerrar una sesión | Revoca el refresh token presentado; HTTP 204 |
+| `POST /chasis-agent/v1/auth/client-credentials` | Server-to-server | Access token |
+| `POST /chasis-agent/v1/auth/service-clients` | Crear cliente técnico | Client ID + secreto (una vez) |
+| `POST /chasis-agent/v1/auth/service-clients/:clientId/rotate-secret` | Rotar secreto | Nuevo secreto (una vez) |
+| `PATCH /chasis-agent/v1/auth/service-clients/:clientId/disable` | Desactivar cliente | Estado |
 
 Login de usuario:
 
@@ -709,7 +732,7 @@ reutilizarlo responde `401 INVALID_REFRESH_TOKEN` sin invalidar su sucesor. La
 migración de `refresh_tokens` debe aplicarse antes de desplegar esta versión.
 Las sesiones emitidas antes de esta migración requieren un nuevo login.
 
-Para cerrar una sesión, envía `POST /chasis/v1/auth/logout` con el body
+Para cerrar una sesión, envía `POST /chasis-agent/v1/auth/logout` con el body
 `{ "refreshToken": "<refresh-token>" }`. El token debe estar firmado, vigente
 y ser de tipo refresh. La operación devuelve `204` sin contenido aunque ese
 refresh vigente ya se haya revocado; tokens inválidos o expirados reciben
@@ -852,8 +875,8 @@ Validar:
 npm run check
 ```
 
-La verificación de Biome forma parte de Azure Pipelines; GitHub Actions conserva
-su flujo de pruebas, build y Sonar. Biome excluye artefactos generados de
+Los YAML de pipelines están comentados. En el flujo conservado, Biome formaría
+parte de Azure y GitHub ejecutaría pruebas, build y Sonar. Biome excluye artefactos generados de
 `.archify/`, el cliente Prisma y HTML/JSON de `docs/`; código y pruebas siguen incluidos.
 
 ---
@@ -1019,7 +1042,7 @@ Implementar Adapter / Repository
 Use Case
 ```
 
-En producción:
+Flujo de CI/CD :
 
 ```text
 Pull request a develop/master
@@ -1028,8 +1051,6 @@ Pull request a develop/master
 Push a master
   → pruebas → build → SonarCloud → despliegue a Railway
 ```
-
-GitHub Actions y Azure Pipelines generan Prisma Client en cada job limpio. Ninguno ejecuta `prisma:deploy`: las migraciones se aplican explícitamente como paso operativo antes de desplegar una versión que las requiera. El despliegue de Railway se ejecuta al hacer push a `master` y requiere `RAILWAY_TOKEN`; SonarCloud requiere `TOKEN_SONAR`.
 
 ---
 

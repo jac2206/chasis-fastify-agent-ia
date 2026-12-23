@@ -1,6 +1,6 @@
 # Caso de uso: Deshabilitar cliente de servicio
 
-> **Endpoint:** PATCH `/chasis/v1/auth/service-clients/:clientId/disable`  
+> **Endpoint:** PATCH `/chasis-agent/v1/auth/service-clients/:clientId/disable`<br>
 > **Versión:** v1
 
 ## Descripción
@@ -11,7 +11,7 @@ Marca un cliente técnico existente como inactivo.
 
 | Método | Ruta | Content-Type |
 | --- | --- | --- |
-| PATCH | `/chasis/v1/auth/service-clients/:clientId/disable` | No aplica |
+| PATCH | `/chasis-agent/v1/auth/service-clients/:clientId/disable` | No aplica |
 
 ## Actores
 

@@ -45,7 +45,7 @@ Para crear la ruta o su integración Fastify, consulta [Fastify](../fastify-node
 
 - No mantengas una especificación OpenAPI manual paralela a los schemas Zod de las rutas.
 - No declares respuestas, parámetros, permisos o errores que el endpoint no implemente.
-- Los prefijos se componen al registrar plugins; verifica la ruta final bajo `/chasis` o `/chasis/v1`.
+- Los prefijos se componen al registrar plugins; verifica la ruta final bajo `/chasis-agent` o `/chasis-agent/v1`.
 - Fastify usa `:id` en runtime y el transformador lo representa como `{id}` en OpenAPI; sigue la convención de la ruta existente.
 - Ejemplos son opcionales: añádelos cuando ayuden a quien consume la API y estén respaldados por el contrato.
 

@@ -24,7 +24,7 @@ El proyecto usa inyección clásica: los nombres de parámetros del constructor 
 
 ## HTTP y seguridad
 
-- Rutas bajo `/chasis/v1`; health bajo `/chasis/health`; Swagger en `/docs`.
+- Rutas bajo `/chasis-agent/v1`; health bajo `/chasis-agent/health`; Swagger en `/docs`.
 - Valida `body`, `params` y `query` con schemas Zod registrados en la ruta Fastify.
 - Protege rutas con los hooks `authenticateJWT` y después `authorizeScopes([...])` cuando corresponda.
 - Usa códigos HTTP explícitos y respuestas DTO, nunca hashes o campos internos.
@@ -37,7 +37,33 @@ El proyecto usa inyección clásica: los nombres de parámetros del constructor 
 - Versiona las migraciones de `prisma/migrations/`. No edites `src/generated/prisma/` manualmente.
 - `prisma:reset` es únicamente para desarrollo y borra datos; nunca lo uses en producción.
 
-Para agentes, seguir [runtime-agents.instructions.md](../instructions/runtime-agents.instructions.md).
+## Patrón de agentes de aplicación
+
+En el chat actual, el controller entrega la pregunta a `ChatUseCase`, que reserva el turno y lee
+el historial del servidor. `ProcessBusinessQuestionUseCase` invoca el puerto
+del runner; `AgentRunnerService` delega en `AgentRegistry`, que resuelve el
+`agentId` y llama `IAgent.run`. El runner no selecciona herramientas ni construye
+instancias del SDK. La finalización y persistencia pertenecen al flujo de chat.
+
+Para otra intención, un caso de uso propio puede depender de `IAgentRunnerService`
+y llamar `run` con ID, texto y contexto. No depende necesariamente del caso de
+pregunta de negocio. Es una extensión a implementar: la llamada al runner no
+proporciona por sí misma las garantías de sesión, persistencia y SSE del chat.
+
+Cada agente declara sus identificadores y construye una instancia por ejecución
+con el modelo resuelto, prompt en español, herramientas, hooks y schema elegidos
+para su responsabilidad. `buildAgent` es privado salvo composición de nodos;
+no se necesita un servicio por agente. Registrar el ID en `AGENT_IDS` para
+selección HTTP y agregar la instancia al contenedor y al registro. Los roles que
+necesiten configuración de modelo independiente deben mapearse explícitamente.
+
+Los hooks comunican solo progreso y nombres públicos; `observeAgentUsage` es
+independiente de los hooks visuales. Propagar cancelación y validar salida. Las
+tools SQL, de conocimiento y los guardrails Bedrock del principal no se heredan
+automáticamente. Ver la [guía de creación](../../docs/agents/crear-agente.md),
+la [skill local](../skills/agent-runtime/SKILL.md) y las
+[reglas de runtime](../instructions/runtime-agents.instructions.md).
+
 Preservar el índice único parcial SQL de una ejecución running por sesión y el
 upsert de consumo por invocación. No reemplazarlos por sincronización en memoria.
 

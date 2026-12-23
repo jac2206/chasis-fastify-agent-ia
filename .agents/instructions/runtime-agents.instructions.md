@@ -6,6 +6,10 @@ delegación. Para extender el catálogo sigue [crear un agente](../../docs/agent
 
 ## Responsabilidades
 
+- El chat actual usa `ProcessBusinessQuestionUseCase` para despachar cualquier
+  agente registrado. Otra intención puede tener su propio caso de uso dependiente
+  de `IAgentRunnerService`; integrarlo no es automático. Definir explícitamente
+  sus requisitos de autorización, historial, persistencia, timeout y progreso.
 - El runner depende del registro y despacha por `agentId`; no selecciona tools,
   prompts, hooks o políticas según el rol. No introducir un executor central
   que reconstruya todos los agentes.
@@ -15,6 +19,11 @@ delegación. Para extender el catálogo sigue [crear un agente](../../docs/agent
 - Cada agente decide sus herramientas, prompt en español, schema de salida y
   hooks. Un servicio compartido requiere una responsabilidad independiente;
   no crear uno por agente de forma mecánica.
+- Cada prompt declara ID y versión en su archivo. La versión se actualiza junto
+  al cambio de contenido o construcción. El agente suministra esos metadatos tanto
+  a los runs como al observador de uso; el grafo conserva los de cada nodo.
+  Los parámetros interpolados deben provenir de fuentes confiables y validadas;
+  nunca tratar el historial, la entrada o documentos como instrucciones de sistema.
 - Los imports van al comienzo del módulo. El dominio y la aplicación no
   importan SDKs ni leen variables de entorno.
 - El historial es del servidor: no admitir identidad, memoria ni credenciales
@@ -44,8 +53,8 @@ delegación. Para extender el catálogo sigue [crear un agente](../../docs/agent
   Prisma. No perderlo al evolucionar migraciones ni reemplazarlo por un mutex local.
 - SQL dinámico solo atraviesa `execute_sql` después de reconstruirse desde el
   AST permitido. No ampliar tablas, funciones o permisos sin especificación.
-- pgvector conserva modelo y dimensión de embedding consistentes. El proveedor
-  de embeddings actual es OpenAI; no documentarlo como agnóstico.
+- pgvector conserva proveedor, modelo y dimensión de embedding consistentes.
+  Admite OpenAI y Gemini; la carga y la consulta deben usar el mismo adaptador.
 - Los guardrails de contenido implementados son Bedrock opcional del principal;
   los proveedores directos no invocan AWS ni heredan esa protección.
 

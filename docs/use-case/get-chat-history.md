@@ -1,6 +1,6 @@
 # Caso de uso: Consultar el historial de un chat
 
-> **Endpoint:** GET `/chasis/v1/chats/:sessionId/exchanges`  
+> **Endpoint:** GET `/chasis-agent/v1/chats/:sessionId/exchanges`<br>
 > **Versión:** v1
 
 ## Descripción

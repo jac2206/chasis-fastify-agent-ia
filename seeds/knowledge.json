@@ -3,6 +3,71 @@
     "id": "13ec26bf-64ac-4e45-89d5-23795059f1af",
     "source": "example-agent-platform",
     "content": "Este es un documento sintético de ejemplo. El chasis permite organizar conversaciones de agentes por usuario y sesión.",
-    "metadata": { "example": true }
+    "metadata": {
+      "example": true
+    }
+  },
+  {
+    "id": "30000000-0000-4000-8000-000000000001",
+    "source": "categorias-alimentos",
+    "content": "La categoría alimentos incluye compras de productos alimenticios y bebidas. En las transacciones se registra con el valor alimentos.",
+    "metadata": {
+      "example": true,
+      "topic": "categorias-alimentos"
+    }
+  },
+  {
+    "id": "30000000-0000-4000-8000-000000000002",
+    "source": "categorias-tecnologia",
+    "content": "La categoría tecnologia agrupa compras de dispositivos y accesorios tecnológicos. En las transacciones se registra sin tilde como tecnologia.",
+    "metadata": {
+      "example": true,
+      "topic": "categorias-tecnologia"
+    }
+  },
+  {
+    "id": "30000000-0000-4000-8000-000000000003",
+    "source": "categorias-hogar",
+    "content": "La categoría hogar agrupa artículos utilizados en el hogar. En las transacciones se registra con el valor hogar.",
+    "metadata": {
+      "example": true,
+      "topic": "categorias-hogar"
+    }
+  },
+  {
+    "id": "30000000-0000-4000-8000-000000000004",
+    "source": "definicion-compra",
+    "content": "Una compra de demostración corresponde a una fila de agent_demo.transactions; su importe es positivo y su cliente se identifica con customer_id.",
+    "metadata": {
+      "example": true,
+      "topic": "definicion-compra"
+    }
+  },
+  {
+    "id": "30000000-0000-4000-8000-000000000005",
+    "source": "monedas",
+    "content": "Los importes están expresados en la moneda de cada transacción. COP y USD deben agregarse por separado; los datos de prueba no incluyen tasas de cambio.",
+    "metadata": {
+      "example": true,
+      "topic": "monedas"
+    }
+  },
+  {
+    "id": "30000000-0000-4000-8000-000000000006",
+    "source": "ubicacion",
+    "content": "La ciudad corresponde a la ciudad del cliente en agent_demo.customers; para analizar compras por ciudad se relacionan clientes y transacciones por customer_id.",
+    "metadata": {
+      "example": true,
+      "topic": "ubicacion"
+    }
+  },
+  {
+    "id": "30000000-0000-4000-8000-000000000007",
+    "source": "fechas",
+    "content": "La fecha occurred_at representa el instante de la transacción en UTC. Para comparar periodos de prueba se deben indicar los límites temporales utilizados.",
+    "metadata": {
+      "example": true,
+      "topic": "fechas"
+    }
   }
 ]

@@ -1,6 +1,6 @@
 # Caso de uso: Consultar usuario actual
 
-> **Endpoint:** GET `/chasis/v1/users/me`  
+> **Endpoint:** GET `/chasis-agent/v1/users/me`<br>
 > **Versión:** v1
 
 ## Descripción
@@ -11,7 +11,7 @@ Obtiene los datos públicos del usuario representado por el JWT de acceso.
 
 | Método | Ruta | Content-Type |
 | --- | --- | --- |
-| GET | `/chasis/v1/users/me` | No aplica |
+| GET | `/chasis-agent/v1/users/me` | No aplica |
 
 ## Actores
 

@@ -1,6 +1,6 @@
 # Caso de uso: Listar sesiones de chat
 
-> **Endpoint:** GET `/chasis/v1/chats/`  
+> **Endpoint:** GET `/chasis-agent/v1/chats/`<br>
 > **Versión:** v1
 
 ## Descripción

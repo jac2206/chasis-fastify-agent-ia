@@ -1,6 +1,6 @@
 # Caso de uso: Renovar tokens
 
-> **Endpoint:** POST `/chasis/v1/auth/refresh`  
+> **Endpoint:** POST `/chasis-agent/v1/auth/refresh`<br>
 > **Versión:** v1
 
 ## Descripción
@@ -11,7 +11,7 @@ Verifica y consume un refresh token de un solo uso y emite un nuevo par de token
 
 | Método | Ruta | Content-Type |
 | --- | --- | --- |
-| POST | `/chasis/v1/auth/refresh` | `application/json` |
+| POST | `/chasis-agent/v1/auth/refresh` | `application/json` |
 
 ## Actores
 
@@ -74,7 +74,7 @@ Devuelve `{ token, refreshToken, tokenType: "Bearer", expiresIn, refreshExpiresI
 
 ```mermaid
 flowchart TD
-    A[Cliente HTTP] --> B[POST /chasis/v1/auth/refresh]
+    A[Cliente HTTP] --> B[POST /chasis-agent/v1/auth/refresh]
     B --> C{¿Body válido según Zod?}
     C -- No --> V[VALIDATION_ERROR 422]
     C -- Sí --> D[Verificar refresh token]

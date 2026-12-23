@@ -1,6 +1,8 @@
 # Integración y despliegue continuo
 
-La pipeline principal del repositorio es GitHub Actions, definida en `.github/workflows/ci_cd.yml`. También se conserva `azure-pipelines.yml` como flujo adicional. Los YAML son la fuente de verdad; actualiza este resumen cuando cambien.
+**Estado actual:** `.github/workflows/ci_cd.yml` y `azure-pipelines.yml` están completamente comentados. Las etapas descritas abajo son la configuración conservada para una futura reactivación; no ejecutan pruebas, Sonar ni despliegues en su estado actual. La activación o configuración de la plataforma externa no se ha verificado.
+
+GitHub Actions es el flujo principal previsto y Azure Pipelines el adicional. Los YAML son la fuente de verdad; actualiza este resumen cuando cambien.
 
 ## Tecnologías y comandos
 
@@ -32,7 +34,7 @@ Archivo: `azure-pipelines.yml`.
 - `Test` instala dependencias, ejecuta Biome, genera Prisma Client y ejecuta cobertura.
 - `Build` instala dependencias, genera Prisma Client y compila.
 - `Sonar` instala dependencias, genera Prisma Client y cobertura. El YAML contiene un comentario que indica que SonarCloud debe configurarse allí; no declara un paso de análisis.
-- `Deploy` está condicionado a una ejecución CI exitosa en `master`; instala Railway CLI y ejecuta `railway up --service chasis-fast-back --ci` con `RAILWAY_TOKEN`.
+- Al reactivarse, `Deploy` estaría condicionado a una ejecución CI exitosa en `master`; instalaría Railway CLI y ejecutaría `railway up --service chasis-fastify-agent-ia --ci` con `RAILWAY_TOKEN`.
 
 ## Diferencias que requieren verificación
 

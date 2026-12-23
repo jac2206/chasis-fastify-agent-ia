@@ -1,6 +1,6 @@
 # Caso de uso: Cerrar sesión
 
-> **Endpoint:** POST `/chasis/v1/auth/logout`  
+> **Endpoint:** POST `/chasis-agent/v1/auth/logout`<br>
 > **Versión:** v1
 
 ## Descripción y entrada
@@ -32,7 +32,7 @@ se realiza revocación por familia de tokens.
 
 ```mermaid
 flowchart TB
-    A[POST /chasis/v1/auth/logout] --> B{¿Body válido?}
+    A[POST /chasis-agent/v1/auth/logout] --> B{¿Body válido?}
     B -->|No| C[422 VALIDATION_ERROR]
     B -->|Sí| D{¿Refresh firmado y vigente?}
     D -->|No| E[401 INVALID_REFRESH_TOKEN]

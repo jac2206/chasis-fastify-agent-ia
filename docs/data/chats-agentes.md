@@ -22,10 +22,10 @@ directo queda para execute_sql y los operadores vectoriales de pgvector.
 
 ## Operaciones para el frontend
 
-- `GET /chasis/v1/chats/:sessionId`: consultar una sesion propia.
-- `PATCH /chasis/v1/chats/:sessionId` con `{"title":"Nuevo nombre"}`: renombrar.
-- `DELETE /chasis/v1/chats/:sessionId`: elimina la sesion y su historial.
-- `POST /chasis/v1/chats/:sessionId/exchanges/events`: pregunta por HTTP SSE.
+- `GET /chasis-agent/v1/chats/:sessionId`: consultar una sesion propia.
+- `PATCH /chasis-agent/v1/chats/:sessionId` con `{"title":"Nuevo nombre"}`: renombrar.
+- `DELETE /chasis-agent/v1/chats/:sessionId`: elimina la sesion y su historial.
+- `POST /chasis-agent/v1/chats/:sessionId/exchanges/events`: pregunta por HTTP SSE.
   Emite `accepted`, `execution_started`, `thinking`, `tool_started`,
   `tool_finished`, comentarios de espera, y `completed` con el intercambio
   persistido o `error`. No emite texto token por token. Una desconexion del
@@ -86,16 +86,47 @@ sesiones e intercambios; aún deben definirse políticas de retención y recuper
 El diagrama no se ha renderizado con un motor Mermaid.
 
 La migración de conocimiento requiere PostgreSQL con la extensión pgvector y
-soporte HNSW instalados. Las migraciones son aditivas y no se han ejecutado.
+soporte HNSW. El usuario reportó migraciones ejecutadas en su base local; no se
+ha verificado el estado de otras bases. Una migración posterior elimina el índice.
 Antes de aplicarlas se deben revisar permisos de extensión, compatibilidad,
 respaldo, bloqueos y plan de recuperación del entorno. Las migraciones no se
 deshacen automáticamente y eliminar tablas causaría pérdida de datos.
 
+### Índice vectorial y migraciones
+
+La migración `20261221210000_knowledge_chunks` crea el índice HNSW
+`knowledge_chunks_embedding_hnsw_idx`. La migración posterior
+`20261222232054_agent_migration` contiene un `DROP INDEX`, por lo que la
+secuencia completa del repositorio termina sin ese índice. El usuario reportó
+que la consulta de índices no devolvió filas en su base local; esta revisión no
+se conectó para comprobarlo independientemente.
+
+La búsqueda por distancia puede ejecutarse sin HNSW; el índice permite búsqueda
+aproximada y puede mejorar el rendimiento según los datos y el plan de consulta.
+No se ha medido su impacto en este proyecto. Para inspeccionarlo en la base:
+
+```sql
+SELECT indexname, indexdef
+FROM pg_indexes
+WHERE schemaname = 'test'
+  AND tablename = 'knowledge_chunks'
+  AND indexname = 'knowledge_chunks_embedding_hnsw_idx';
+```
+
+Para revisar el historial, `npm run prisma:status` consulta la base configurada.
+Una migración se aplica una vez por base y no en cada arranque. Si la migración
+que elimina el índice ya está aplicada, no modificar su archivo ni eliminarlo
+del historial: preparar una migración posterior que recree el índice y revisar
+permisos, tiempos, bloqueos y compatibilidad antes de aplicarla. Prisma podría
+volver a proponer eliminar un índice no representado en el modelo: revisar el
+SQL generado antes de aplicar futuras migraciones. No se ha creado ni aplicado
+una migración de recuperación en esta revisión.
+
 ## Uso de la API
 
-Las rutas requieren JWT de usuario: `POST /chasis/v1/chats`,
-`GET /chasis/v1/chats`, `GET /chasis/v1/chats/:sessionId/exchanges` y
-`POST /chasis/v1/chats/:sessionId/exchanges`. El cuerpo de esta última es
+Las rutas requieren JWT de usuario: `POST /chasis-agent/v1/chats`,
+`GET /chasis-agent/v1/chats`, `GET /chasis-agent/v1/chats/:sessionId/exchanges` y
+`POST /chasis-agent/v1/chats/:sessionId/exchanges`. El cuerpo de esta última es
 `{"question":"..."}`. La respuesta HTTP espera de forma asíncrona la ejecución
 del agente; no hay cola ni WebSocket. Se recuperan hasta los 100 intercambios
 más recientes y se envían los 20 últimos al modelo. Se deben coordinar las
@@ -110,7 +141,7 @@ proveedores y modelos seleccionados, credenciales necesarias, deadline y pares
 de guardrail antes de abrir el servidor. Una instalación sin IA seleccionada
 puede iniciar autenticación y health; las preguntas requieren modelo.
 
-- `AGENT_PROVIDER`: `bedrock`, `gemini`, `openai`, `anthropic` o `groq`.
+- `AGENT_PROVIDER`: `bedrock`, `gemini`, `openai`, `anthropic` o `groq`. Si se omite y hay `AGENT_MODEL`, se usa Bedrock.
 - `AGENT_MODEL`: identificador del modelo del proveedor seleccionado.
 - `AGENT_ID`: agente predeterminado; business-question si se omite. Los ids
   registrados también se pueden seleccionar por pregunta mediante agentId.
@@ -130,20 +161,27 @@ puede iniciar autenticación y health; las preguntas requieren modelo.
   no llaman Bedrock para guardrails.
 - `KNOWLEDGE_PROVIDER`: vacío para desactivar búsqueda, `bedrock` o `pgvector`.
 - `BEDROCK_KNOWLEDGE_BASE_ID`: identificador de la base si se usa Bedrock.
-- `EMBEDDING_MODEL`: modelo de embeddings OpenAI para pgvector; por defecto
-  `text-embedding-3-small`, con 1536 dimensiones. Se requiere `OPENAI_API_KEY`
-  para embeddings aunque el modelo conversacional sea de otro proveedor.
+- `EMBEDDING_PROVIDER`: `openai` (predeterminado para compatibilidad) o `gemini`.
+  Se requiere `OPENAI_API_KEY` o `GOOGLE_API_KEY` según el proveedor elegido.
+- `EMBEDDING_MODEL`: opcional; por defecto `text-embedding-3-small` para OpenAI
+  y `gemini-embedding-001` para Gemini. Se solicitan 1536 dimensiones.
 
-`npm run seed:knowledge` llama al proveedor de embeddings y escribe el documento
-sintético de `seeds/knowledge.json` en la base indicada por `DATABASE_URL`.
+`npm run seed:knowledge` usa variables del proceso y escribe los documentos de
+`seeds/knowledge.json` en la base indicada por `DATABASE_URL`. Para cargar el
+archivo local explícitamente: `node --env-file=.env --import tsx scripts/seed-knowledge.mjs`.
 El identificador estable permite repetir la carga actualizando el ejemplo.
 No ejecutarlo en producción sin revisar los datos y el destino. Cambiar el
-modelo de embeddings exige reindexar los documentos correspondientes.
+proveedor o modelo exige volver a generar los vectores. Los UUID de la semilla
+son los mismos: ejecutar la semilla con otro modelo sustituye esos registros,
+no conserva copias paralelas; otras filas no se eliminan. La búsqueda filtra por
+identidad de proveedor/modelo, por lo que solo encuentra documentos indexados
+con esa misma configuración. Gemini usa el prefijo `gemini:` en la identidad
+almacenada; OpenAI conserva los identificadores existentes sin prefijo.
 
 La selección de modelos es global por proceso. `runs` conserva el proveedor,
 modelo y tokens de cada agente; los totales del intercambio solo se suman si
 todas las invocaciones los informan. La paginación, el aislamiento de documentos por
-usuario y los proveedores adicionales de embeddings quedan pendientes.
+usuario y otros proveedores de embeddings quedan pendientes.
 
 ## Operación y documentación relacionada
 

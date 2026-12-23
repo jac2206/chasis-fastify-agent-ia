@@ -20,6 +20,11 @@ Compose inicia `db` antes de la API, pero no espera a que PostgreSQL esté listo
 Si la conexión inicial falla, iniciar nuevamente la API cuando la base responda.
 No se montan scripts de inicialización automática de la aplicación en la base.
 
+La base inicial se llama `agent_db`. `POSTGRES_DB` solo se aplica al inicializar
+un volumen vacío: cambiarlo no renombra ni crea una base en un volumen existente.
+Si el volumen ya contiene `test_db`, conserva sus datos y prepara `agent_db`
+explícitamente antes de apuntar la aplicación a ella; no elimines el volumen.
+
 Cuando se decida iniciar, levantar solo la base:
 
 ```bash
@@ -44,9 +49,11 @@ base de destino. Revisar destino y permisos antes de los siguientes pasos:
    `migrate dev` en un entorno de despliegue.
 4. Para probar SQL sobre datos sintéticos, ejecutar `npm run seed:business`.
    No crea usuarios de login. La carga utiliza UUID estables y upserts.
-5. Solo si se probará conocimiento pgvector, configurar `OPENAI_API_KEY` y
-   ejecutar `npm run seed:knowledge`. Ese comando llama al proveedor y puede
-   generar consumo.
+5. Solo para conocimiento pgvector, configurar `EMBEDDING_PROVIDER` y la clave
+   correspondiente. Con Gemini basta `EMBEDDING_PROVIDER=gemini` y
+   `GOOGLE_API_KEY`; opcionalmente establecer `EMBEDDING_MODEL`. Ejecutar
+   `node --env-file=.env --import tsx scripts/seed-knowledge.mjs` para cargar
+   variables al proceso. El comando llama al proveedor y puede generar consumo.
 6. Crear un usuario mediante [registro](../use-case/register-user.md) y obtener
    un token mediante [login](../use-case/login-user.md), con la API ya iniciada.
 
@@ -64,6 +71,8 @@ el origen real del frontend y `PORT` si no se usa 3000.
 La [tabla de configuración](../data/chats-agentes.md#configuración) detalla
 modelos por rol, conocimiento y guardrails. No imprimir secretos para comprobar
 la configuración. El bootstrap rechaza pares de configuración incompletos.
+La guía de [proveedores de modelos](proveedores-llm.md) explica dónde obtener
+credenciales y modelos para Bedrock, Gemini, OpenAI, Anthropic y Groq.
 
 La vía de desarrollo más directa es base en Docker y API con `npm run dev`.
 El bloque `app.environment` de Compose conserva valores de desarrollo y AWS
@@ -80,9 +89,9 @@ que Floci simule las llamadas Bedrock de este proyecto.
 
 | Prueba | Resultado que debe comprobarse |
 | --- | --- |
-| Health | `GET /chasis/health` responde con el nombre de este paquete |
+| Health | `GET /chasis-agent/health` responde con el nombre de este paquete |
 | Registro, login y chat | Usuario autenticado crea una sesión propia |
-| SQL de demostración | Preguntar total por moneda devuelve 250000 COP después de cargar la semilla |
+| SQL de demostración | En una base demo limpia, el total por moneda es 2445000 COP y 325 USD después de cargar la semilla |
 | Seguimiento | Otra pregunta puede referirse al historial; se conservan los intercambios |
 | Consumo | Se persiste uso informado; lo desconocido queda en null |
 | SSE | Se observan progreso y completed/error con fetch autenticado |
@@ -98,14 +107,14 @@ mensajes de estado, no streaming del razonamiento ni texto token por token.
 
 ## Construcción y entrega
 
-Las pipelines conservan las verificaciones originales descritas en
+Las pipelines están comentadas; sus verificaciones previstas se describen en
 [CI/CD](../../.agents/ci-cd/pipelines.md), sin Docker ni servicios PostgreSQL.
 La construcción de la imagen es una operación local de entrega separada. El comando
 `docker build --tag chasis-fastify-agent-ia:local .` construye la imagen sin
 iniciar servicios; no prueba la conexión a PostgreSQL ni al modelo.
 
 El destino Railway debe tener un servicio existente, un token de proyecto y
-las variables runtime de la aplicación. Ambas pipelines apuntan al servicio
+las variables runtime de la aplicación. Al reactivarse, ambas pipelines apuntarían al servicio
 `chasis-fastify-agent-ia`. Mantener un solo publicador por destino para evitar
 despliegues duplicados. Preparar la base antes del primer push que active Deploy.
 

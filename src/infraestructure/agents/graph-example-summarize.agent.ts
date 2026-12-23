@@ -10,7 +10,10 @@ import type {
 import type { ILogger } from "../../domain/interfaces/logger.interface";
 import { AgentRuntimeHook } from "./hooks/agent-runtime.hook";
 import { buildModel } from "./models/model.factory";
-import { GRAPH_SUMMARIZE_SYSTEM_PROMPT } from "./prompts/graph-example-summarize.system";
+import {
+  GRAPH_SUMMARIZE_PROMPT_METADATA,
+  GRAPH_SUMMARIZE_SYSTEM_PROMPT,
+} from "./prompts/graph-example-summarize.system";
 import { summarizeResultsOutputSchema } from "./schemas/agent-output.schema";
 import { buildStrandsAgent } from "./shared/agent.factory";
 import { agentOutput } from "./shared/agent-output.util";
@@ -38,7 +41,14 @@ export class GraphExampleSummarizeAgent implements IAgent {
     agent.addHook(BeforeInvocationEvent, hook.before);
     agent.addHook(AfterInvocationEvent, hook.after);
 
-    observeAgentUsage(agent, context, model.provider, model.modelId, "graph-summarize");
+    observeAgentUsage(
+      agent,
+      context,
+      model.provider,
+      model.modelId,
+      "graph-summarize",
+      GRAPH_SUMMARIZE_PROMPT_METADATA,
+    );
     return { agent, model };
   }
   async run(input: string, context: AgentRunContext) {
@@ -51,6 +61,7 @@ export class GraphExampleSummarizeAgent implements IAgent {
           model.provider,
           model.modelId,
           "graph-summarize",
+          GRAPH_SUMMARIZE_PROMPT_METADATA,
           result.metrics?.accumulatedUsage,
         ),
       ]);

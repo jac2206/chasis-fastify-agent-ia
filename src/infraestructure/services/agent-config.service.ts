@@ -3,6 +3,7 @@ import { AGENT_IDS } from "../../domain/agents/agent-ids";
 import { DomainErrors } from "../../domain/errors/domain-errors";
 import { DomainException } from "../../domain/exceptions/domain.exception";
 import type { IAgentConfiguration } from "../../domain/interfaces/agents/agent.interface";
+import { embeddingSettings } from "../agents/knowledge/embedding.service";
 
 const provider = z.enum(["bedrock", "gemini", "openai", "anthropic", "groq"]);
 const optionalText = z.preprocess(
@@ -61,7 +62,13 @@ const schema = z
       if (Boolean(p) !== Boolean(m)) invalid();
       if (p) credentials(p);
     }
-    if (settings.knowledge === "pgvector" && !settings.openaiKey) invalid();
+    if (settings.knowledge === "pgvector") {
+      try {
+        embeddingSettings();
+      } catch {
+        invalid();
+      }
+    }
     if (settings.knowledge === "bedrock" && (!settings.kbId || !settings.region))
       invalid();
     if (
@@ -75,7 +82,8 @@ export class AgentConfigService implements IAgentConfiguration {
   private settings() {
     const result = schema.safeParse({
       agentId: process.env.AGENT_ID,
-      primaryProvider: process.env.AGENT_PROVIDER,
+      primaryProvider:
+        process.env.AGENT_PROVIDER || (process.env.AGENT_MODEL ? "bedrock" : undefined),
       primaryModel: process.env.AGENT_MODEL,
       researchProvider: process.env.RESEARCH_AGENT_PROVIDER,
       researchModel: process.env.RESEARCH_AGENT_MODEL,

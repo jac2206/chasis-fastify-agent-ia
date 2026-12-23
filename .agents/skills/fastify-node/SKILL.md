@@ -24,7 +24,7 @@ Para cambios solo de contrato OpenAPI, consulta [Swagger y OpenAPI](../swagger-o
 
 ## Evidencia del proyecto
 
-- `src/server.ts` crea Fastify, configura los compiladores de `@fastify/type-provider-zod`, registra plugins transversales y monta los controllers con prefijos `/chasis` y `/chasis/v1`.
+- `src/server.ts` crea Fastify, configura los compiladores de `@fastify/type-provider-zod`, registra plugins transversales y monta los controllers con prefijos `/chasis-agent` y `/chasis-agent/v1`.
 - `src/infraestructure/controllers/v1/index.ts` agrupa los plugins de la versión 1; cada controller declara endpoint, schema y handler.
 - Los controllers usan `FastifyPluginAsyncZod` y resuelven casos de uso mediante `request.scopedContainer`.
 - Los hooks transversales están en `src/infraestructure/hooks/`; los plugins Fastify transversales, en `src/infraestructure/plugins/`.
