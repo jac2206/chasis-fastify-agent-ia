@@ -26,7 +26,7 @@ Probar decisiones y resultados observables del backend con Vitest, sin introduci
 - Las pruebas viven bajo `test/` reflejando la estructura de `src/`.
 - Las pruebas HTTP usan `createServer().inject()`; la prueba del servidor está en `test/infraestructure/http/server.fastify.spec.ts`.
 - Las pruebas unitarias de casos de uso usan puertos falsos tipados. Las pruebas de adaptadores simulan el borde externo.
-- `npm run test:run` ejecuta Vitest una vez; `npm run test:coverage` ejecuta las pruebas con cobertura V8 y es el comando de pruebas usado por la CI.
+- `npm run test:run` ejecuta Vitest una vez; `npm run test:coverage` ejecuta las pruebas con cobertura V8 y es el comando previsto en las definiciones de CI, actualmente comentadas.
 
 ## Procedimiento
 

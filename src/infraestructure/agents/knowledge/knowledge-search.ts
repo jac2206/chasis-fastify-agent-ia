@@ -2,8 +2,8 @@ import {
   BedrockAgentRuntimeClient,
   RetrieveCommand,
 } from "@aws-sdk/client-bedrock-agent-runtime";
-import OpenAI from "openai";
 import { prisma } from "../../database/prisma";
+import { createEmbedding, embeddingSettings } from "./embedding.service";
 
 export async function searchKnowledge(
   query: string,
@@ -25,19 +25,9 @@ export async function searchKnowledge(
       .map((item) => ({ text: item.content?.text ?? "", score: item.score ?? null }));
   }
   if (provider === "pgvector") {
-    const model = process.env.EMBEDDING_MODEL ?? "text-embedding-3-small";
-    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-    const result = await client.embeddings.create({
-      model,
-      input: query,
-      dimensions: 1536,
-    });
-    const embedding = result.data[0]?.embedding;
-    if (
-      embedding?.length !== 1536 ||
-      embedding.some((value) => !Number.isFinite(value))
-    )
-      throw new Error("Invalid embedding");
+    const settings = embeddingSettings();
+    const model = settings.storageModel;
+    const embedding = await createEmbedding(query, "query", settings);
     const vector = `[${embedding.join(",")}]`;
     return prisma.$queryRaw<
       Array<{ text: string; score: number }>

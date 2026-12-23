@@ -1,6 +1,6 @@
 # Caso de uso: Crear una sesión de chat
 
-> **Endpoint:** POST `/chasis/v1/chats/`  
+> **Endpoint:** POST `/chasis-agent/v1/chats/`<br>
 > **Versión:** v1
 
 ## Descripción

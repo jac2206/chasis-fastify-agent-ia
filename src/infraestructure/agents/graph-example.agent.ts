@@ -8,6 +8,8 @@ import type {
 } from "../../domain/interfaces/agents/agent.interface";
 import type { GraphExampleResearchAgent } from "./graph-example-research.agent";
 import type { GraphExampleSummarizeAgent } from "./graph-example-summarize.agent";
+import { GRAPH_RESEARCH_PROMPT_METADATA } from "./prompts/graph-example-research.system";
+import { GRAPH_SUMMARIZE_PROMPT_METADATA } from "./prompts/graph-example-summarize.system";
 import { summarizeResultsOutputSchema } from "./schemas/agent-output.schema";
 import { agentOutput } from "./shared/agent-output.util";
 import { tokenUsage } from "./shared/agents-response.util";
@@ -47,12 +49,14 @@ export class GraphExampleAgent implements IAgent {
           research.model.provider,
           research.model.modelId,
           "graph-research",
+          GRAPH_RESEARCH_PROMPT_METADATA,
           researchResult?.usage,
         ),
         tokenUsage(
           summary.model.provider,
           summary.model.modelId,
           "graph-summarize",
+          GRAPH_SUMMARIZE_PROMPT_METADATA,
           summaryResult?.usage,
         ),
       ]);

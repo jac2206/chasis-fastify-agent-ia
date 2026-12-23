@@ -44,15 +44,26 @@ category (80) clasifica la compra y occurred_at representa un instante con zona.
 Todos los campos son obligatorios. Hay un indice por cliente y fecha.
 El diagrama no se ha renderizado y no se ha medido el rendimiento del indice.
 
-seeds/business-data.json contiene dos clientes y tres compras: 250000 COP en
-total. npm run seed:business inserta o actualiza esos UUID en una transaccion,
+seeds/business-data.json contiene ocho clientes y 33 compras: 2445000 COP y
+325 USD por separado. npm run seed:business inserta o actualiza esos UUID en una transaccion,
 usando DATABASE_URL del proceso. No crea usuarios de login, no borra otras
-filas y no llama a proveedores IA. Migracion y semilla no se han ejecutado.
+filas y no llama a proveedores IA. El usuario reportó haber probado el flujo en
+su entorno local; el estado de otras bases no se ha verificado.
 Antes de aplicar, revisar destino, permisos, respaldo y dependencias. Eliminar
 las tablas para revertir perderia los datos de demostracion cargados.
 
-Preguntas de prueba: Cuanto suman las compras por moneda? Que cliente tiene
-el mayor total? Cuanto se compro en alimentos por ciudad?
+En una base demo limpia, preguntas y resultados esperados:
+
+- ¿Cuánto suman las compras por moneda? 2445000 COP y 325 USD; no sumarlos.
+- ¿Quién compró más en alimentos en COP? Empate: Cliente Demo E y Cliente Demo H,
+  con 120000 COP cada uno.
+- ¿Cuántas compras hay? 33 transacciones entre ocho clientes.
+- ¿Qué significa la categoría alimentos? Consultar los fragmentos de conocimiento
+  después de cargar `seeds/knowledge.json` y configurar `search_kb`.
+
+El script no elimina filas previas: estos totales solo aplican a una base demo
+que no tenga transacciones adicionales. La semilla de conocimiento tiene ocho
+fragmentos sintéticos con definiciones de categorías, monedas, fechas y clientes.
 
 ## Limites de execute_sql
 

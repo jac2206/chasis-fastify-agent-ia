@@ -26,7 +26,7 @@ Las herramientas publican solo su nombre, etapa y un mensaje en espanol; no
 argumentos SQL ni filas. No se transmiten tokens individuales del modelo.
 El navegador debe renderizar los mensajes como texto, nunca como HTML.
 
-GET /chasis/v1/chats/:sessionId/executions/:requestId permite consultar estado,
+GET /chasis-agent/v1/chats/:sessionId/executions/:requestId permite consultar estado,
 errorCode, uso por invocacion, tokens agregados y el intercambio exitoso. La
 consulta exige JWT de usuario y propiedad de la sesion. Permite reconectar
 despues de cerrar el SSE sin reiniciar la generacion.
@@ -134,7 +134,8 @@ la exclusividad deben retirarse las instancias antiguas que escriban preguntas
 sin reservar ejecucion. Revisar permisos, respaldo y despliegue antes de aplicar.
 Eliminar las tablas para revertir pierde el registro de intentos y consumo.
 
-La migracion no se ha ejecutado en una base real. Las pruebas con dobles validan
+El usuario reportó haber ejecutado migraciones y probado chats en su base local;
+el estado de cada migración no se verificó directamente en esta revisión. Las pruebas con dobles validan
 filtros, transacciones y estados, pero no demuestran la concurrencia real de
 PostgreSQL. Falta comprobar en una base desechable: dos peticiones paralelas,
 reintento de clave, expiracion, fallo de guardrail con consumo y recuperacion
@@ -145,7 +146,7 @@ despues de reiniciar el proceso. El diagrama no se ha renderizado.
 El [caso de pregunta](../use-case/process-business-question.md), el
 [stream SSE](../use-case/send-chat-question-events.md) y la
 [consulta de ejecución](../use-case/get-agent-execution.md) documentan cada
-entrada HTTP. Los contadores de cache se conservan en los snapshots JSONB; el
-schema HTTP actual de runs/usage expone solo inputTokens, outputTokens y
-totalTokens, además de los metadatos de rol, prompt, proveedor y modelo. No
-suponer que todos los campos persistidos forman parte de la respuesta pública.
+entrada HTTP. Los contadores de caché se conservan en snapshots JSONB y el
+schema HTTP de runs/usage declara `cacheReadInputTokens` y
+`cacheWriteInputTokens` como opcionales y anulables, junto con los demás
+contadores y metadatos. No asumir que el proveedor siempre los informa.

@@ -39,15 +39,15 @@ estados seguros para el frontend. Ver [ejecuciones](executions.md).
 
 ## Datos para probar
 
-[seeds/business-data.json](../../seeds/business-data.json) define dos clientes
-ficticios y tres compras. npm run seed:business los inserta o actualiza usando
+[seeds/business-data.json](../../seeds/business-data.json) define ocho clientes
+ficticios y 33 compras. npm run seed:business los inserta o actualiza usando
 DATABASE_URL. No usa modelos ni crea usuarios de autenticacion. Las consultas
 solo acceden a agent_demo.customers y agent_demo.transactions; se conservan
 solo lectura, validacion AST, timeout y maximo 100 filas. La migracion y las
 semillas son archivos versionados: no se aplican al iniciar el servidor.
 
 Pregunta inicial: Cuanto suman las compras por moneda? Tras cargar la semilla,
-las tres compras suman 250000 COP.
+las compras suman 2445000 COP y 325 USD por separado en una base demo limpia.
 
 ## Componentes opcionales
 
@@ -57,7 +57,7 @@ RESEARCH_AGENT_PROVIDER/MODEL y SUMMARY_AGENT_PROVIDER/MODEL permiten modelos
 por nodo. No usa execute_sql ni los guardrails del agente principal.
 
 Bedrock Knowledge Bases, pgvector y el modelo conversacional se seleccionan
-independientemente. Los embeddings pgvector siguen siendo OpenAI de 1536
+independientemente. Los embeddings pgvector admiten OpenAI o Gemini de 1536
 dimensiones. La memoria es el historial PostgreSQL de la sesion autenticada;
 no se introducen DynamoDB, AgentCore, SQS ni WebSockets de API Gateway.
 Se mantienen HTTP y SSE, sin transmitir tokens individuales.

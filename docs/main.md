@@ -36,7 +36,7 @@ explican en el [caso de uso principal](use-case/process-business-question.md).
 
 | Área | Implementación observada |
 | --- | --- |
-| HTTP | Fastify 5, prefijo `/chasis/v1`; controllers como plugins |
+| HTTP | Fastify 5, prefijo `/chasis-agent/v1`; controllers como plugins |
 | Contratos | Zod con validación y serialización; OpenAPI desde las rutas |
 | Aplicación | `ChatUseCase` orquesta sesiones y ejecuciones; `ProcessBusinessQuestionUseCase` despacha al runner |
 | Agentes | `IAgent.run`, registro por id; cada agente declara construcción, herramientas y hooks |
@@ -54,13 +54,18 @@ puede utilizar `execute_sql` sobre `agent_demo.customers` y
 configurado. No se garantiza que todo mensaje produzca una consulta: el modelo
 decide las llamadas según la pregunta, el prompt y las herramientas disponibles.
 
+El chat actual despacha todos los agentes mediante `ProcessBusinessQuestionUseCase`.
+Un caso de uso distinto puede invocar el puerto del runner, pero debe implementar
+o integrar explícitamente la persistencia, autorización y progreso que requiera.
+La [guía de agentes](agents/crear-agente.md) describe las dos opciones.
+
 Los ids `example.graph-workflow`, `example.graph-research` y
 `example.graph-summarize` permiten probar investigación y resumen. El grafo
 nativo de Strands enlaza dos nodos y tiene un límite propio de 120 segundos,
 además del deadline general del chat. No usa la herramienta SQL del principal.
 
 El proveedor conversacional y el de conocimiento son independientes. pgvector
-usa embeddings OpenAI de 1536 dimensiones y filtro por modelo de embedding.
+usa embeddings OpenAI o Gemini de 1536 dimensiones y filtra por proveedor y modelo.
 Los guardrails implementados evalúan entrada y salida únicamente para el agente
 principal con modelo Bedrock y configuración completa. No existe un guardrail
 universal de contenido para proveedores directos.
@@ -81,7 +86,8 @@ universal de contenido para proveedores directos.
 - Eliminar la sesión elimina historial, ejecuciones y uso. No hay retención
   independiente de auditoría ni aislamiento por usuario de los documentos de KB.
 
-Ver [datos y configuración](data/chats-agentes.md) y [ejecuciones](data/executions.md).
+Ver [datos y configuración](data/chats-agentes.md), [ejecuciones](data/executions.md)
+y [usuarios y autenticación](data/usuarios-autenticacion.md).
 
 ## Casos de uso implementados
 
@@ -122,16 +128,17 @@ para el entorno AWS local. La API no usa SQS, DynamoDB ni EventBridge para el
 chat. La imagen Docker compila con Node.js 24 y copia `dist` a un runtime que
 solo instala dependencias de producción. No contiene Prisma CLI ni semillas.
 
-Las pipelines conservan generación de Prisma Client, cobertura y compilación.
-Azure también ejecuta Biome; GitHub incluye el análisis Sonar y Azure conserva
-su punto de configuración. Pueden desplegar en Railway según sus condiciones.
-No construyen imágenes ni levantan bases para las pruebas unitarias y no
-preparan la base automáticamente. El health HTTP no consulta activamente la
+Las definiciones de pipelines están comentadas y no ejecutan sus etapas. Al
+reactivarlas, conservarían generación de Prisma, cobertura y compilación; Azure
+añadiría Biome y GitHub análisis Sonar. No preparan la base automáticamente.
+El health HTTP no consulta activamente la
 base; el bootstrap sí exige una conexión inicial antes de abrir el listener.
 
 ## Navegación y límites de evidencia
 
 - [Inicio y despliegue](operations/puesta-en-marcha.md).
+- [Variables de entorno y configuración por proveedor](operations/variables-entorno.md).
+- [Guía de proveedores de modelos](operations/proveedores-llm.md).
 - [Crear un agente](agents/crear-agente.md).
 - [Datos sintéticos y SQL](data/business-agents.md).
 - [Relación con el backend de referencia](data/reference-alignment.md).
@@ -143,6 +150,5 @@ PostgreSQL, modelos reales, proxy SSE y concurrencia entre procesos debe
 validarse al iniciar el entorno. Los diagramas describen código; su revisión
 sintáctica o renderizado se informa por separado.
 
-La [propuesta histórica de lealtad](architecture-reference/architecture.md) es
-material de otro dominio, conservado como referencia y fuera del alcance
-funcional de este chasis.
+La [arquitectura del chasis](architecture/architecture.md) incluye los
+componentes actuales y una propuesta AWS separada del despliegue observado.

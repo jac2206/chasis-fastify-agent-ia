@@ -20,7 +20,7 @@ Para una implementación de backend que requiera coordinar análisis, diseño, c
 ## Verificación y límites
 
 - Consulta los scripts vigentes en `package.json`; no inventes comandos.
-- La CI genera Prisma Client, ejecuta pruebas con cobertura y compila. Consulta `.agents/ci-cd/pipelines.md` para las diferencias y condiciones de cada pipeline.
+- Los YAML de CI están comentados actualmente. Consulta `.agents/ci-cd/pipelines.md` antes de asumir que se ejecutan pruebas, Sonar o despliegue.
 - No ejecutes migraciones, reinicios de base de datos ni despliegues como parte de una verificación rutinaria.
 - No leas ni modifiques `.env` ni expongas credenciales. No edites código generado en `src/generated/prisma/`.
 - Antes de finalizar, resume los archivos modificados y las verificaciones realmente ejecutadas.

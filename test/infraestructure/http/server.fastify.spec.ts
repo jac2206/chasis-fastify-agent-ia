@@ -39,7 +39,7 @@ describe("Fastify HTTP server", () => {
       });
       const response = await app.inject({
         method: "POST",
-        url: "/chasis/v1/chats/13ec26bf-64ac-4e45-89d5-23795059f1af/exchanges",
+        url: "/chasis-agent/v1/chats/13ec26bf-64ac-4e45-89d5-23795059f1af/exchanges",
         headers: { authorization: `Bearer ${token}` },
         payload: { question: "Pregunta", requestId },
       });
@@ -106,14 +106,14 @@ describe("Fastify HTTP server", () => {
         (
           await app.inject({
             method: "GET",
-            url: `/chasis/v1/chats/${sessionId}`,
+            url: `/chasis-agent/v1/chats/${sessionId}`,
             headers,
           })
         ).statusCode,
       ).toBe(200);
       const renamed = await app.inject({
         method: "PATCH",
-        url: `/chasis/v1/chats/${sessionId}`,
+        url: `/chasis-agent/v1/chats/${sessionId}`,
         headers,
         payload: { title: "Renamed" },
       });
@@ -121,7 +121,7 @@ describe("Fastify HTTP server", () => {
       expect(rename).toHaveBeenCalledWith("owner", sessionId, "Renamed");
       const events = await app.inject({
         method: "POST",
-        url: `/chasis/v1/chats/${sessionId}/exchanges/events`,
+        url: `/chasis-agent/v1/chats/${sessionId}/exchanges/events`,
         headers,
         payload: { question: "Hi", agentId: "business-question" },
       });
@@ -143,7 +143,7 @@ describe("Fastify HTTP server", () => {
       expect(events.body).toContain("event: tool_finished");
       const docs = await app.inject({ method: "GET", url: "/docs/json" });
       const responses =
-        docs.json().paths["/chasis/v1/chats/{sessionId}/exchanges/events"].post
+        docs.json().paths["/chasis-agent/v1/chats/{sessionId}/exchanges/events"].post
           .responses;
       expect(responses["200"].content["text/event-stream"]).toBeDefined();
       expect(responses["401"].content["application/json"]).toBeDefined();
@@ -151,7 +151,7 @@ describe("Fastify HTTP server", () => {
         (
           await app.inject({
             method: "DELETE",
-            url: `/chasis/v1/chats/${sessionId}`,
+            url: `/chasis-agent/v1/chats/${sessionId}`,
             headers,
           })
         ).statusCode,
@@ -172,7 +172,7 @@ describe("Fastify HTTP server", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/chasis/health",
+      url: "/chasis-agent/health",
     });
 
     expect(response.statusCode).toBe(200);
@@ -184,10 +184,15 @@ describe("Fastify HTTP server", () => {
 
   it("requires authentication for chat sessions and documents their routes", async () => {
     app = createServer();
-    const response = await app.inject({ method: "GET", url: "/chasis/v1/chats/" });
+    const response = await app.inject({
+      method: "GET",
+      url: "/chasis-agent/v1/chats/",
+    });
     expect(response.statusCode).toBe(401);
     const docs = await app.inject({ method: "GET", url: "/docs/json" });
-    expect(docs.json().paths["/chasis/v1/chats/{sessionId}/exchanges"]).toBeDefined();
+    expect(
+      docs.json().paths["/chasis-agent/v1/chats/{sessionId}/exchanges"],
+    ).toBeDefined();
   });
 
   it("allows configured browser origins with credentials", async () => {
@@ -195,7 +200,7 @@ describe("Fastify HTTP server", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/chasis/health",
+      url: "/chasis-agent/health",
       headers: { origin: "https://frontend.example" },
     });
 
@@ -211,7 +216,7 @@ describe("Fastify HTTP server", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/chasis/health",
+      url: "/chasis-agent/health",
       headers: { origin: "https://untrusted.example" },
     });
 
@@ -224,7 +229,7 @@ describe("Fastify HTTP server", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/chasis/v1/users/register",
+      url: "/chasis-agent/v1/users/register",
       payload: {},
     });
 
@@ -240,7 +245,7 @@ describe("Fastify HTTP server", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/chasis/v1/users/me",
+      url: "/chasis-agent/v1/users/me",
     });
 
     expect(response.statusCode).toBe(401);
@@ -255,7 +260,7 @@ describe("Fastify HTTP server", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/chasis/v1/users/me",
+      url: "/chasis-agent/v1/users/me",
       headers: { authorization: "Bearer invalid-token" },
     });
 
@@ -276,7 +281,7 @@ describe("Fastify HTTP server", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/chasis/v1/users/me",
+      url: "/chasis-agent/v1/users/me",
       headers: { authorization: `Bearer ${token}` },
     });
 
@@ -298,7 +303,7 @@ describe("Fastify HTTP server", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/chasis/v1/users/me",
+      url: "/chasis-agent/v1/users/me",
       headers: { authorization: `Bearer ${token}` },
     });
 
@@ -318,7 +323,7 @@ describe("Fastify HTTP server", () => {
     });
     const response = await app.inject({
       method: "GET",
-      url: "/chasis/v1/users/",
+      url: "/chasis-agent/v1/users/",
       headers: { authorization: `Bearer ${token}` },
     });
     expect(response.statusCode).toBe(403);
@@ -339,7 +344,7 @@ describe("Fastify HTTP server", () => {
       });
       const response = await app.inject({
         method: "GET",
-        url: "/chasis/v1/users/?page=2&pageSize=5",
+        url: "/chasis-agent/v1/users/?page=2&pageSize=5",
         headers: { authorization: `Bearer ${token}` },
       });
       expect(response.statusCode).toBe(200);
@@ -347,13 +352,13 @@ describe("Fastify HTTP server", () => {
       expect(execute).toHaveBeenCalledWith(2, 5);
       const invalid = await app.inject({
         method: "GET",
-        url: "/chasis/v1/users/?page=0",
+        url: "/chasis-agent/v1/users/?page=0",
         headers: { authorization: `Bearer ${token}` },
       });
       expect(invalid.statusCode).toBe(422);
       const tooLarge = await app.inject({
         method: "GET",
-        url: "/chasis/v1/users/?pageSize=101",
+        url: "/chasis-agent/v1/users/?pageSize=101",
         headers: { authorization: `Bearer ${token}` },
       });
       expect(tooLarge.statusCode).toBe(422);
@@ -386,7 +391,7 @@ describe("Fastify HTTP server", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/chasis/v1/users/register",
+      url: "/chasis-agent/v1/users/register",
       headers: { "content-type": "application/json" },
       payload: "{invalid-json",
     });
@@ -430,9 +435,11 @@ describe("Fastify HTTP server", () => {
     expect(response.json()).toMatchObject({
       openapi: expect.any(String),
       paths: expect.objectContaining({
-        "/chasis/health": expect.any(Object),
-        "/chasis/v1/users/register": expect.any(Object),
-        "/chasis/v1/auth/logout": expect.objectContaining({ post: expect.any(Object) }),
+        "/chasis-agent/health": expect.any(Object),
+        "/chasis-agent/v1/users/register": expect.any(Object),
+        "/chasis-agent/v1/auth/logout": expect.objectContaining({
+          post: expect.any(Object),
+        }),
       }),
       components: {
         securitySchemes: {
@@ -450,7 +457,7 @@ describe("Fastify HTTP server", () => {
       app = createServer();
       const response = await app.inject({
         method: "POST",
-        url: "/chasis/v1/auth/logout",
+        url: "/chasis-agent/v1/auth/logout",
         payload: { refreshToken: "sample-refresh" },
       });
       expect(response.statusCode).toBe(204);
@@ -458,7 +465,7 @@ describe("Fastify HTTP server", () => {
       expect(execute).toHaveBeenCalledWith("sample-refresh");
       const invalid = await app.inject({
         method: "POST",
-        url: "/chasis/v1/auth/logout",
+        url: "/chasis-agent/v1/auth/logout",
         payload: {},
       });
       expect(invalid.statusCode).toBe(422);
@@ -494,13 +501,13 @@ describe("Fastify HTTP server", () => {
       });
       const logout = await app.inject({
         method: "POST",
-        url: "/chasis/v1/auth/logout",
+        url: "/chasis-agent/v1/auth/logout",
         payload: { refreshToken },
       });
       expect(logout.statusCode).toBe(204);
       const refresh = await app.inject({
         method: "POST",
-        url: "/chasis/v1/auth/refresh",
+        url: "/chasis-agent/v1/auth/refresh",
         payload: { refreshToken },
       });
       expect(refresh.statusCode).toBe(401);
@@ -508,13 +515,13 @@ describe("Fastify HTTP server", () => {
       expect(auth.verifyToken(accessToken).sub).toBe("user");
       const repeated = await app.inject({
         method: "POST",
-        url: "/chasis/v1/auth/logout",
+        url: "/chasis-agent/v1/auth/logout",
         payload: { refreshToken },
       });
       expect(repeated.statusCode).toBe(204);
       const wrongType = await app.inject({
         method: "POST",
-        url: "/chasis/v1/auth/logout",
+        url: "/chasis-agent/v1/auth/logout",
         payload: { refreshToken: accessToken },
       });
       expect(wrongType.statusCode).toBe(401);

@@ -1,6 +1,6 @@
 # Caso de uso: Listar usuarios
 
-> **Endpoint:** GET `/chasis/v1/users/`  
+> **Endpoint:** GET `/chasis-agent/v1/users/`<br>
 > **Versión:** v1
 
 ## Descripción
@@ -11,7 +11,7 @@ Consulta usuarios paginados y devuelve únicamente los campos definidos por el c
 
 | Método | Ruta | Content-Type |
 | --- | --- | --- |
-| GET | `/chasis/v1/users/` | No aplica |
+| GET | `/chasis-agent/v1/users/` | No aplica |
 
 ## Actores
 

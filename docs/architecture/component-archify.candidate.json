@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Componentes del chasis de agentes",
+    "locale": "es",
+    "output": "docs/architecture/component-archify.html",
+    "quality_profile": "showcase",
+    "repository": {"url":"https://github.com/jac2206/chasis-fastify-agent-ia.git","revision":"a61ae2e2c400fd5cc478d921b8478a2d12ee3972","link_mode":"local-only"}
+  },
+  "layout": {"mode":"auto"},
+  "components": [
+    {"id":"client","type":"external","label":"Cliente HTTP","sources":[{"path":"src/infraestructure/controllers/v1/chat.controller.ts"}]},
+    {"id":"api","type":"backend","label":"Fastify","sublabel":"Chat y seguridad","sources":[{"path":"src/infraestructure/controllers/v1/chat.controller.ts"}]},
+    {"id":"chat","type":"backend","label":"Casos de uso","sublabel":"Chat y pregunta","sources":[{"path":"src/application/use-cases/chat/chat.usecase.ts"},{"path":"src/application/use-cases/agents/process-business-question.usecase.ts"}]},
+    {"id":"runner","type":"backend","label":"Runner y registro","sources":[{"path":"src/infraestructure/services/agent-runner.service.ts"},{"path":"src/infraestructure/agents/agent.registry.ts"}]},
+    {"id":"agent","type":"backend","label":"Agente Strands","sublabel":"Modelo, tools y hooks","sources":[{"path":"src/infraestructure/agents/insights-business.agent.ts"}]},
+    {"id":"db","type":"database","label":"PostgreSQL","sublabel":"Chat y pgvector","sources":[{"path":"prisma/models/chat.prisma"},{"path":"prisma/models/knowledge.prisma"}]},
+    {"id":"model","type":"external","label":"Proveedores","sublabel":"Modelos y embeddings","sources":[{"path":"src/infraestructure/agents/models/model.factory.ts"}]},
+    {"id":"kb","type":"external","label":"Bedrock KB","sublabel":"Opcional","sources":[{"path":"src/infraestructure/services/knowledge-base.service.ts"}]}
+  ],
+  "connections": [
+    {"id":"client-api","from":"client","to":"api","label":"JSON / SSE"},
+    {"id":"api-chat","from":"api","to":"chat","label":"pregunta"},
+    {"id":"chat-runner","from":"chat","to":"runner","label":"despacha"},
+    {"id":"runner-agent","from":"runner","to":"agent","label":"por ID"},
+    {"id":"chat-db","from":"chat","to":"db","label":"historial y uso"},
+    {"id":"agent-db","from":"agent","to":"db","label":"SQL / vector"},
+    {"id":"agent-model","from":"agent","to":"model","label":"inferencia"},
+    {"id":"agent-kb","from":"agent","to":"kb","label":"opcional"}
+  ]
+}

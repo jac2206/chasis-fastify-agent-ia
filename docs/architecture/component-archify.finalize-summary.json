@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\Codigos\\FRW_IA\\chasis-fastify-agent-ia\\chasis-fastify-agent-ia\\docs\\architecture\\component-archify.candidate.json",
+    "sha256": "d056f45341007f5381930bddef981665d5c8c6e5eb590755347a55dd54a177df",
+    "bytes": 2457
+  },
+  "artifact": {
+    "path": "D:\\Codigos\\FRW_IA\\chasis-fastify-agent-ia\\chasis-fastify-agent-ia\\docs\\architecture\\component-archify.html",
+    "sha256": "b784d366731ff6d1ff98e02862df52a118d2acd8304c86e0f19b71718783d41b",
+    "bytes": 950375
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\Codigos\\FRW_IA\\chasis-fastify-agent-ia\\chasis-fastify-agent-ia\\docs\\architecture\\component-archify.finalize.json",
+    "summaryReceipt": "D:\\Codigos\\FRW_IA\\chasis-fastify-agent-ia\\chasis-fastify-agent-ia\\docs\\architecture\\component-archify.finalize-summary.json",
+    "browserCheckReceipt": "D:\\Codigos\\FRW_IA\\chasis-fastify-agent-ia\\chasis-fastify-agent-ia\\docs\\architecture\\component-archify.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "a61ae2e2c400fd5cc478d921b8478a2d12ee3972",
+    "count": 11
+  },
+  "codeAnalysisOffer": {
+    "action": "offer-code-analysis",
+    "reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
+    "instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
+    "dependencies": "installed",
+    "diagramButton": true,
+    "quality": "showcase",
+    "start": {
+      "argv": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\arang\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "start",
+        "D:\\Codigos\\FRW_IA\\chasis-fastify-agent-ia\\chasis-fastify-agent-ia",
+        "--ir",
+        "D:\\Codigos\\FRW_IA\\chasis-fastify-agent-ia\\chasis-fastify-agent-ia\\docs\\architecture\\component-archify.candidate.json",
+        "--quality",
+        "showcase"
+      ]
+    },
+    "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.4.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.4.0",
+    "severity": "normal",
+    "summary": "Ships offline Direct Edit, four hand-drawn presets, Direction 1 icons, .pptx/.excalidraw export, Big-3 layout upgrades, and Kotlin/TS fixes.",
+    "checkedAt": "2026-12-23T01:14:29.398Z",
+    "source": "network",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.3.5 → 3.4.0. A newer release is available. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 12399,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

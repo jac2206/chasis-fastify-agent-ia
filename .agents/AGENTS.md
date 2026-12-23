@@ -43,7 +43,7 @@ npm run prisma:validate
 npm run prisma:generate
 ```
 
-Para cambios normales, los comandos locales mínimos son `npm run build` y `npm run test:run`. Si cambia Prisma, valida y regenera el cliente según corresponda. Las pipelines conservan su flujo original: generan Prisma Client, ejecutan cobertura y compilan. Azure también ejecuta Biome; GitHub Actions no. No incluyen servicios PostgreSQL, pasos Docker ni pruebas de integración. Revisa `.agents/ci-cd/pipelines.md` antes de describir controles automatizados. No ejecutes migraciones, semillas, `prisma:reset` ni despliegues sin solicitud explícita. Los cambios exclusivamente documentales no requieren levantar servicios ni repetir pruebas sin motivo.
+Para cambios normales, los comandos locales mínimos son `npm run build` y `npm run test:run`. Si cambia Prisma, valida y regenera el cliente según corresponda. Los YAML de pipelines están comentados; sus pasos originales se documentan en `.agents/ci-cd/pipelines.md` y no deben describirse como controles activos. No ejecutes migraciones, semillas, `prisma:reset` ni despliegues sin solicitud explícita. Los cambios exclusivamente documentales no requieren levantar servicios ni repetir pruebas sin motivo.
 
 Para verificaciones aisladas usa `DOTENV_CONFIG_PATH=__no_env_file__`; los comandos Prisma pueden recibir una URL ficticia local sin conectarse a una base. No publiques configuración interpolada de Compose ni valores de entorno. No confundas una imagen con pgvector instalado con una base ya migrada.
 
@@ -57,7 +57,7 @@ Además de las skills locales enlazadas abajo, consulta y usa las skills instala
 - Reglas de implementación: `.agents/instructions/backend.instructions.md`
 - Contratos OpenAPI: `.agents/instructions/swagger.instructions.md`
 - Pruebas: `.agents/testing/strategy.md` y `.agents/testing/patterns.md`
-- Skills locales: `.agents/skills/fastify-node/SKILL.md`, `.agents/skills/swagger-openapi/SKILL.md` y `.agents/skills/vitest-backend/SKILL.md`. Úsalas para cambios en esas áreas; siguen las instrucciones generales de este archivo.
+- Skills locales: `.agents/skills/fastify-node/SKILL.md`, `.agents/skills/swagger-openapi/SKILL.md`, `.agents/skills/vitest-backend/SKILL.md` y `.agents/skills/agent-runtime/SKILL.md`. Úsalas para cambios en esas áreas; siguen las instrucciones generales de este archivo. La última aplica a agentes de la aplicación, no a asistentes de desarrollo.
 - Especificaciones de negocio: `.agents/specs/`
 - Integración y despliegue: `.agents/ci-cd/pipelines.md`.
 - Agentes de la aplicación: [runtime-agents.instructions.md](instructions/runtime-agents.instructions.md); no confundirlos con las definiciones de asistentes en `.agents/agents/`.

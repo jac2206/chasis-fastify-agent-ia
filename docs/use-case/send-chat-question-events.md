@@ -1,6 +1,6 @@
 # Caso de uso: Preguntar con progreso SSE
 
-> **Endpoint:** POST `/chasis/v1/chats/:sessionId/exchanges/events`  
+> **Endpoint:** POST `/chasis-agent/v1/chats/:sessionId/exchanges/events`<br>
 > **Versión:** v1
 
 ## Descripción y prerrequisitos

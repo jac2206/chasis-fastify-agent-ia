@@ -15,7 +15,7 @@ import { registerErrorHandler } from "./infraestructure/hooks/error.hook";
 import { requestLoggingPlugin } from "./infraestructure/plugins/request-logging.plugin";
 import { requestScopePlugin } from "./infraestructure/plugins/request-scope.plugin";
 
-const API_PREFIX = "/chasis";
+const API_PREFIX = "/chasis-agent";
 const API_V1_PREFIX = `${API_PREFIX}/v1`;
 
 export const createServer = () => {

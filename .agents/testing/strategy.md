@@ -27,10 +27,12 @@ Conservar también las pruebas de usuarios, refresh de un solo uso y scopes.
 
 ## Cobertura
 
-`vitest.config.ts` define inclusión y exclusiones. Composición, interfaces,
-entidades y controllers no se incluyen en la métrica; eso no elimina las pruebas
-HTTP. No modificar exclusiones para ocultar comportamiento sin cubrir ni perseguir
-un porcentaje aislado. Ver [patrones](patterns.md) y la skill local
+`vitest.config.ts` y `sonar-project.properties` excluyen de cobertura el punto de
+entrada `main.ts`, código generado, DTOs, interfaces y declaraciones de tipos.
+Controladores, entidades, composición, configuración y logger con código ejecutable
+permanecen en el alcance. Las exclusiones no sustituyen pruebas de comportamiento.
+No excluir lógica para ocultar brechas ni perseguir un porcentaje aislado. Ver
+[patrones](patterns.md) y la skill local
 [vitest-backend](../skills/vitest-backend/SKILL.md).
 
 Las pruebas actuales de ejecución y repositorios usan dobles. Antes de producción

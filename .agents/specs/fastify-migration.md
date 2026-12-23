@@ -11,7 +11,7 @@ de health pertenece a esa etapa; el chasis de agentes lo actualizó a
 
 ## Objetivo y actor
 
-Mantener el chasis reutilizable con los mismos contratos HTTP públicos, reemplazando Express por Fastify. Los consumidores de la API siguen usando los mismos endpoints bajo `/chasis` y el equipo de backend obtiene plugins, hooks, validación y documentación nativos de Fastify.
+Mantener el chasis reutilizable con los mismos contratos HTTP públicos, reemplazando Express por Fastify. Los consumidores de la API siguen usando los mismos endpoints bajo `/chasis-agent` y el equipo de backend obtiene plugins, hooks, validación y documentación nativos de Fastify.
 
 ## Reglas de negocio
 
@@ -27,13 +27,13 @@ Mantener el chasis reutilizable con los mismos contratos HTTP públicos, reempla
 
 | Método y ruta | Auth/scope | Entrada | Éxito | Errores |
 | --- | --- | --- | --- | --- |
-| Rutas existentes bajo `/chasis/health` y `/chasis/v1/**` | Sin cambio | Sin cambio | Mismo status y JSON actual | `400`, `401`, `403`, `422`, errores de dominio y `500` sin detalles internos |
+| Rutas existentes bajo `/chasis-agent/health` y `/chasis-agent/v1/**` | Sin cambio | Sin cambio | Mismo status y JSON actual | `400`, `401`, `403`, `422`, errores de dominio y `500` sin detalles internos |
 | `GET /docs` | Pública | N/A | Swagger UI generado por Fastify | `500` si falla el arranque |
 | `GET /docs/json` | Pública | N/A | Documento OpenAPI generado por Fastify desde los schemas de ruta | `500` si falla el arranque |
 
 ## Criterios de aceptación
 
-- Given una petición a `GET /chasis/health`, when se inyecta en el servidor Fastify, then responde `200` y `service: "chasis-fastify-back"`.
+- Given una petición a `GET /chasis-agent/health`, when se inyecta en el servidor Fastify, then responde `200` y `service: "chasis-fastify-back"`.
 - Given un body inválido en una ruta validada, when Fastify procesa la petición, then responde `422` con `VALIDATION_ERROR` sin llegar al controlador.
 - Given una ruta protegida sin Bearer token, when se ejecuta, then responde `401` con `UNAUTHORIZED`.
 - Given una ruta protegida con un token válido sin scope suficiente, when se ejecuta, then responde `403` con `FORBIDDEN`.

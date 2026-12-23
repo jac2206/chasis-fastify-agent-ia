@@ -1,6 +1,6 @@
 # Caso de uso: Verificación de salud
 
-> **Endpoint:** GET `/chasis/health`  
+> **Endpoint:** GET `/chasis-agent/health`<br>
 > **Versión:** sin versión
 
 ## Descripción
@@ -11,7 +11,7 @@ Permite comprobar que la API responde.
 
 | Método | Ruta | Content-Type |
 | --- | --- | --- |
-| GET | `/chasis/health` | No aplica |
+| GET | `/chasis-agent/health` | No aplica |
 
 ## Actores
 
@@ -27,7 +27,7 @@ No recibe headers, parámetros de ruta, query ni body documentados.
 
 ## Flujo principal
 
-1. Fastify despacha `GET /health` al handler registrado por `healthController` bajo el prefijo `/chasis`.
+1. Fastify despacha `GET /health` al handler registrado por `healthController` bajo el prefijo `/chasis-agent`.
 2. El handler devuelve una respuesta JSON literal.
 
 ## Respuestas
@@ -54,7 +54,7 @@ No hay errores específicos definidos por este caso de uso. Los errores inespera
 
 ```mermaid
 flowchart TD
-    A[Cliente HTTP] --> B[GET /chasis/health]
+    A[Cliente HTTP] --> B[GET /chasis-agent/health]
     B --> C[healthController: GET /health]
     C --> D[Respuesta 200: status ok]
 ```

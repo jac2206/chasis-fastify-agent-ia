@@ -1,6 +1,7 @@
 import { AfterInvocationEvent, type Agent } from "@strands-agents/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { AgentRuntimeHook } from "../../../src/infraestructure/agents/hooks/agent-runtime.hook";
+import { BUSINESS_QUESTION_PROMPT_METADATA } from "../../../src/infraestructure/agents/prompts/business-question.system";
 import { observeAgentUsage } from "../../../src/infraestructure/agents/shared/usage-observer";
 
 describe("progress and usage observers", () => {
@@ -38,7 +39,14 @@ describe("progress and usage observers", () => {
         accumulatedUsage: { inputTokens: 7, outputTokens: 3, totalTokens: 10 },
       },
     } as unknown as Agent;
-    observeAgentUsage(agent, { onUsage }, "gemini", "demo", "business-tools");
+    observeAgentUsage(
+      agent,
+      { onUsage },
+      "gemini",
+      "demo",
+      "business-tools",
+      BUSINESS_QUESTION_PROMPT_METADATA,
+    );
     expect(addHook.mock.calls[0][0]).toBe(AfterInvocationEvent);
     const report = addHook.mock.calls[0][1] as () => Promise<void>;
     await report();
@@ -48,6 +56,8 @@ describe("progress and usage observers", () => {
       inputTokens: 7,
       outputTokens: 3,
       totalTokens: 10,
+      promptId: BUSINESS_QUESTION_PROMPT_METADATA.id,
+      promptVersion: BUSINESS_QUESTION_PROMPT_METADATA.version,
     });
   });
 });
