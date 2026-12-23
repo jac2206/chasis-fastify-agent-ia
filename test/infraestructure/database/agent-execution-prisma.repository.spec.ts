@@ -192,4 +192,84 @@ describe("execution reservation and fencing", () => {
       session: { user: { document_number: "owner" } },
     });
   });
+  it("records a successful exchange and links it to the owned execution", async () => {
+    fake.agent_executions.findFirst.mockResolvedValue({ session_id: "session" });
+    const exchange = {
+      question: "Pregunta",
+      answer: "Respuesta",
+      provider: "gemini",
+      model: "demo",
+      inputTokens: 3,
+      outputTokens: 2,
+      totalTokens: 5,
+      runs: [],
+    };
+    fake.chat_exchanges.create.mockResolvedValue({
+      id: "exchange",
+      session_id: "session",
+      question: { text: "Pregunta" },
+      answer: { text: "Respuesta" },
+      provider: "gemini",
+      model: "demo",
+      input_tokens: 3,
+      output_tokens: 2,
+      total_tokens: 5,
+      runs: [],
+      created_at: date,
+    });
+    const result = await repository.succeed("owner", "execution", exchange);
+    expect(result).toMatchObject({
+      id: "exchange",
+      question: "Pregunta",
+      answer: "Respuesta",
+      totalTokens: 5,
+    });
+    expect(fake.agent_executions.update).toHaveBeenCalledWith({
+      where: { id: "execution" },
+      data: { exchange_id: "exchange" },
+    });
+    expect(fake.$transaction.mock.calls[0][1]).toEqual({
+      isolationLevel: "ReadCommitted",
+    });
+  });
+  it("marks only running executions as failed and retrieves usage totals", async () => {
+    await repository.fail("execution", "AGENT_TIMEOUT");
+    expect(fake.agent_executions.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "execution", status: "running" },
+        data: expect.objectContaining({
+          status: "failed",
+          error_code: "AGENT_TIMEOUT",
+        }),
+      }),
+    );
+    fake.agent_executions.findFirst.mockResolvedValue({
+      ...row,
+      usage: [
+        {
+          data: {
+            role: "one",
+            provider: "gemini",
+            model: "demo",
+            inputTokens: 3,
+            outputTokens: 2,
+            totalTokens: 5,
+          },
+        },
+        {
+          data: {
+            role: "two",
+            provider: "gemini",
+            model: "demo",
+            inputTokens: 4,
+            outputTokens: 1,
+            totalTokens: 5,
+          },
+        },
+      ],
+    });
+    await expect(repository.find("owner", "session", "request")).resolves.toMatchObject(
+      { inputTokens: 7, outputTokens: 3, totalTokens: 10 },
+    );
+  });
 });

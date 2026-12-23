@@ -1,6 +1,6 @@
 # Caso de uso: Rotar secreto de cliente
 
-> **Endpoint:** POST `/chasis/v1/auth/service-clients/:clientId/rotate-secret`  
+> **Endpoint:** POST `/chasis-agent/v1/auth/service-clients/:clientId/rotate-secret`<br>
 > **Versión:** v1
 
 ## Descripción
@@ -11,7 +11,7 @@ Genera y almacena un nuevo secreto para un cliente técnico existente.
 
 | Método | Ruta | Content-Type |
 | --- | --- | --- |
-| POST | `/chasis/v1/auth/service-clients/:clientId/rotate-secret` | No aplica |
+| POST | `/chasis-agent/v1/auth/service-clients/:clientId/rotate-secret` | No aplica |
 
 ## Actores
 

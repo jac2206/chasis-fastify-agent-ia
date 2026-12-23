@@ -1,6 +1,6 @@
 # Caso de uso: Crear cliente de servicio
 
-> **Endpoint:** POST `/chasis/v1/auth/service-clients`  
+> **Endpoint:** POST `/chasis-agent/v1/auth/service-clients`<br>
 > **Versión:** v1
 
 ## Descripción
@@ -11,7 +11,7 @@ Crea un cliente técnico, almacena su secreto como hash y devuelve el secreto en
 
 | Método | Ruta | Content-Type |
 | --- | --- | --- |
-| POST | `/chasis/v1/auth/service-clients` | `application/json` |
+| POST | `/chasis-agent/v1/auth/service-clients` | `application/json` |
 
 ## Actores
 

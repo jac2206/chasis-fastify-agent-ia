@@ -1,5 +1,9 @@
 import type { MessageData } from "@strands-agents/sdk";
 import type { ChatExchange } from "../../../domain/interfaces/services/chat.service.interface";
+export interface PromptMetadata {
+  readonly id: string;
+  readonly version: string;
+}
 export function historyMessages(history: ChatExchange[] = []): MessageData[] {
   return history.slice(-20).flatMap((entry) => [
     {
@@ -16,6 +20,7 @@ export function tokenUsage(
   provider: string,
   model: string,
   role: string,
+  prompt: PromptMetadata,
   measured?: {
     inputTokens: number;
     outputTokens: number;
@@ -27,8 +32,8 @@ export function tokenUsage(
   const usage = measured && measured.totalTokens > 0 ? measured : undefined;
   return {
     role,
-    promptId: `chasis.${role}`,
-    promptVersion: "1.0.0",
+    promptId: prompt.id,
+    promptVersion: prompt.version,
     provider,
     model,
     inputTokens: usage?.inputTokens ?? null,

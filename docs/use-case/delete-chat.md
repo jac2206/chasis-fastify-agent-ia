@@ -1,6 +1,6 @@
 # Caso de uso: Eliminar una sesión de chat
 
-> **Endpoint:** DELETE `/chasis/v1/chats/:sessionId`  
+> **Endpoint:** DELETE `/chasis-agent/v1/chats/:sessionId`<br>
 > **Versión:** v1
 
 ## Descripción

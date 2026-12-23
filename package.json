@@ -17,7 +17,7 @@
     "prisma:status": "prisma migrate status",
     "prisma:reset": "prisma migrate reset",
     "prisma:studio": "prisma studio",
-    "seed:knowledge": "node scripts/seed-knowledge.mjs",
+    "seed:knowledge": "node --import tsx scripts/seed-knowledge.mjs",
     "seed:business": "node scripts/seed-business.mjs",
     "check": "biome check .",
     "format": "biome format --write .",

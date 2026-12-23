@@ -1,6 +1,6 @@
 # Caso de uso: Iniciar sesión
 
-> **Endpoint:** POST `/chasis/v1/auth/login`  
+> **Endpoint:** POST `/chasis-agent/v1/auth/login`<br>
 > **Versión:** v1
 
 ## Descripción
@@ -11,7 +11,7 @@ Valida las credenciales de un usuario y emite un token de acceso y uno de renova
 
 | Método | Ruta | Content-Type |
 | --- | --- | --- |
-| POST | `/chasis/v1/auth/login` | `application/json` |
+| POST | `/chasis-agent/v1/auth/login` | `application/json` |
 
 ## Actores
 
@@ -74,7 +74,7 @@ Los valores de expiración dependen de `JWT_ACCESS_EXPIRES_IN` y `JWT_REFRESH_EX
 
 ```mermaid
 flowchart TD
-    A[Cliente HTTP] --> B[POST /chasis/v1/auth/login]
+    A[Cliente HTTP] --> B[POST /chasis-agent/v1/auth/login]
     B --> C{¿Body válido según Zod?}
     C -- No --> V[VALIDATION_ERROR 422]
     C -- Sí --> D[UserPrismaRepository.findByEmail]

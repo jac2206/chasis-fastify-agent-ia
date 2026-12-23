@@ -1,5 +1,31 @@
 # Conversaciones con agentes
 
+Trazabilidad de prompts: cada prompt de sistema declara un identificador y una
+versión junto a su texto. El agente pasa los mismos metadatos a los runs y al
+observador de uso, incluidos los nodos del grafo; no se reescriben registros
+anteriores. Cambiar el contenido o su construcción requiere actualizar la versión.
+El constructor del prompt de negocio acepta un parámetro de esquema de tipo
+`string`; el agente actual pasa `agent_demo` desde el servidor. Cambiar el texto
+del prompt no amplía la lista SQL permitida ni el contrato HTTP: otro esquema
+requiere definir y validar su fuente y actualizar la autorización SQL y permisos.
+La versión no almacena el texto completo ni valores de parámetros variables.
+
+Embeddings pgvector: EMBEDDING_PROVIDER admite `openai` o `gemini`; si se
+omite usa openai para preservar instalaciones existentes. EMBEDDING_MODEL se
+elige por proveedor (openai: text-embedding-3-small; gemini:
+gemini-embedding-001). Carga y consulta comparten configuración, solicitan
+1536 dimensiones y validan vectores finitos no nulos. Gemini usa tipos de
+tarea de documento/consulta para gemini-embedding-001. Cada proveedor/modelo
+usa una identidad separada al buscar; los modelos OpenAI existentes conservan
+su identificador previo. Cambiar proveedor o modelo exige reindexar contenidos.
+No se requieren credenciales OpenAI cuando se selecciona Gemini. No cambia la
+estructura de base ni se ejecutan migraciones ni semillas durante las pruebas.
+
+Datos de prueba: ocho clientes y 33 compras sintéticas con monedas COP y USD;
+ocho fragmentos de conocimiento. Los totales esperados de la semilla en una
+base demo sin otras transacciones son 2445000 COP y 325 USD por separado.
+Los scripts conservan otras filas y no forman parte del arranque automático.
+
 Ejecuciones: se registra cada intento antes de invocar al modelo. Estados
 running, succeeded y failed. Cada sesion admite una ejecucion running mediante
 indice unico parcial en PostgreSQL. requestId UUID es opcional; si no se envia,
@@ -19,8 +45,11 @@ SSE emite execution_started, thinking, tool_started y tool_finished ademas de
 accepted/completed/error. Nunca expone argumentos ni resultados de tools.
 Se agrega consulta de ejecucion por requestId con verificacion de propietario.
 Los errores se centralizan y los casos de uso dependen de contratos explicitos.
-La configuracion seleccionada se valida al iniciar; IA sin seleccionar permite
-arrancar health y autenticacion sin credenciales de modelos.
+Si AGENT_PROVIDER se omite o esta vacio, el proveedor principal es Bedrock.
+AGENT_MODEL sigue siendo explicito: sin proveedor ni modelo configurados pueden
+iniciar health y autenticacion, pero una pregunta devuelve AGENT_NOT_CONFIGURED.
+Si hay modelo Bedrock se exige AWS_REGION; para Gemini se selecciona gemini y
+se requieren su modelo y GOOGLE_API_KEY. Los roles del grafo heredan el par.
 
 Responsabilidades: el runner selecciona el agente por registro. Cada agente
 construye su instancia Strands con modelo, prompt, herramientas, schema y hooks

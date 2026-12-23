@@ -69,6 +69,49 @@ describe("ChatPrismaRepository", () => {
     });
     expect(fake.chat_sessions.deleteMany).not.toHaveBeenCalled();
   });
+  it("creates a session for the resolved owner and rejects unknown users", async () => {
+    fake.users.findUnique
+      .mockResolvedValueOnce({ id: "owner-id" })
+      .mockResolvedValueOnce(null);
+    fake.chat_sessions.create.mockResolvedValue(session);
+    await expect(repository.create("owner", "Chat")).resolves.toMatchObject({
+      id: "session",
+      title: "Chat",
+    });
+    expect(fake.users.findUnique).toHaveBeenCalledWith({
+      where: { document_number: "owner" },
+      select: { id: true },
+    });
+    expect(fake.chat_sessions.create).toHaveBeenCalledWith({
+      data: { user_id: "owner-id", title: "Chat" },
+    });
+    await expect(repository.create("unknown", null)).rejects.toMatchObject({
+      code: "USER_NOT_FOUND",
+    });
+    expect(fake.chat_sessions.create).toHaveBeenCalledTimes(1);
+  });
+  it("lists only the owner's sessions in the configured order", async () => {
+    fake.chat_sessions.findMany.mockResolvedValue([session]);
+    await expect(repository.list("owner")).resolves.toEqual([
+      {
+        id: "session",
+        title: "Chat",
+        createdAt: date.toISOString(),
+        updatedAt: date.toISOString(),
+      },
+    ]);
+    expect(fake.chat_sessions.findMany).toHaveBeenCalledWith({
+      where: { user: { document_number: "owner" } },
+      orderBy: [{ updated_at: "desc" }, { id: "desc" }],
+      take: 100,
+    });
+  });
+  it("does not delete a session that is not owned by the actor", async () => {
+    fake.chat_sessions.updateMany.mockResolvedValue({ count: 0 });
+    await expect(repository.remove("other", "session")).resolves.toBe(false);
+    expect(fake.agent_executions.count).not.toHaveBeenCalled();
+    expect(fake.chat_sessions.deleteMany).not.toHaveBeenCalled();
+  });
   it("loads only the owned session and returns its latest exchanges in chronological order", async () => {
     fake.chat_sessions.findFirst.mockResolvedValue(null);
     expect(await repository.history("owner", "foreign")).toBeNull();

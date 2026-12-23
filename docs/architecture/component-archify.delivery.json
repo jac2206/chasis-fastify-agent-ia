@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "c476d1e5-e8c9-40a7-931c-235ae048e2d7",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\Codigos\\FRW_IA\\chasis-fastify-agent-ia\\chasis-fastify-agent-ia\\docs\\architecture\\component-archify.candidate.json",
+  "output": "D:\\Codigos\\FRW_IA\\chasis-fastify-agent-ia\\chasis-fastify-agent-ia\\docs\\architecture\\component-archify.html",
+  "specification": {
+    "sha256": "d056f45341007f5381930bddef981665d5c8c6e5eb590755347a55dd54a177df",
+    "bytes": 2457
+  },
+  "artifact": {
+    "sha256": "b784d366731ff6d1ff98e02862df52a118d2acd8304c86e0f19b71718783d41b",
+    "bytes": 950375
+  }
+}

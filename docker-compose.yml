@@ -9,7 +9,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       JWT_SECRET: 5e7cf29e272449e73322d7f4b2b234d593b1f425f3a12450f3dfe618e90f1960
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/test_db
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/agent_db
       LOG_LEVEL: info
       HTTP_TIME_OUT: 20000
       AWS_ENDPOINT_URL: http://floci:4566
@@ -23,11 +23,11 @@ services:
 
   db:
     image: pgvector/pgvector:1.0.0-pg15-bookworm
-    container_name: chasis-fastify-db
+    container_name: chasis-agent-db
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: test_db
+      POSTGRES_DB: agent_db
     ports:
       - "5432:5432"
     volumes:

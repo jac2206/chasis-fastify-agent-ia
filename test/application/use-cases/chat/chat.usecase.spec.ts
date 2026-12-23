@@ -66,6 +66,44 @@ function setup() {
 }
 describe("chat execution lifecycle", () => {
   afterEach(() => vi.useRealTimers());
+  it("creates and lists sessions for the authenticated owner", async () => {
+    const s = setup();
+    const session = {
+      id: "session",
+      title: "Nuevo",
+      createdAt: "now",
+      updatedAt: "now",
+    };
+    s.chats.create.mockResolvedValue(session);
+    s.chats.list.mockResolvedValue([session]);
+    await expect(s.case.create("owner", "Nuevo")).resolves.toEqual(session);
+    await expect(s.case.list("owner")).resolves.toEqual([session]);
+    expect(s.chats.create).toHaveBeenCalledWith("owner", "Nuevo");
+    expect(s.chats.list).toHaveBeenCalledWith("owner");
+  });
+  it("treats missing or foreign sessions as not found for each operation", async () => {
+    const s = setup();
+    s.chats.find.mockResolvedValue(null);
+    s.chats.rename.mockResolvedValue(null);
+    s.chats.remove.mockResolvedValue(false);
+    s.chats.history.mockResolvedValue(null);
+    await expect(s.case.find("owner", "foreign")).rejects.toMatchObject({
+      code: "CHAT_NOT_FOUND",
+    });
+    await expect(s.case.rename("owner", "foreign", "Nombre")).rejects.toMatchObject({
+      code: "CHAT_NOT_FOUND",
+    });
+    await expect(s.case.remove("owner", "foreign")).rejects.toMatchObject({
+      code: "CHAT_NOT_FOUND",
+    });
+    await expect(s.case.history("owner", "foreign")).rejects.toMatchObject({
+      code: "CHAT_NOT_FOUND",
+    });
+    expect(s.chats.find).toHaveBeenCalledWith("owner", "foreign");
+    expect(s.chats.rename).toHaveBeenCalledWith("owner", "foreign", "Nombre");
+    expect(s.chats.remove).toHaveBeenCalledWith("owner", "foreign");
+    expect(s.chats.history).toHaveBeenCalledWith("owner", "foreign");
+  });
   it("rejects inaccessible sessions before reading history or invoking a model", async () => {
     const s = setup();
     s.executions.acquire.mockRejectedValue(

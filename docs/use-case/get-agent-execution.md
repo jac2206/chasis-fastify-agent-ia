@@ -1,6 +1,6 @@
 # Caso de uso: Consultar una ejecución
 
-> **Endpoint:** GET `/chasis/v1/chats/:sessionId/executions/:requestId`  
+> **Endpoint:** GET `/chasis-agent/v1/chats/:sessionId/executions/:requestId`<br>
 > **Versión:** v1
 
 ## Descripción y precondiciones

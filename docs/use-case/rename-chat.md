@@ -1,6 +1,6 @@
 # Caso de uso: Renombrar una sesión de chat
 
-> **Endpoint:** PATCH `/chasis/v1/chats/:sessionId`  
+> **Endpoint:** PATCH `/chasis-agent/v1/chats/:sessionId`<br>
 > **Versión:** v1
 
 ## Descripción

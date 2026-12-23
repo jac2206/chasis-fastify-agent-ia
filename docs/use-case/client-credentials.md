@@ -1,6 +1,6 @@
 # Caso de uso: Credenciales de cliente
 
-> **Endpoint:** POST `/chasis/v1/auth/client-credentials`  
+> **Endpoint:** POST `/chasis-agent/v1/auth/client-credentials`<br>
 > **Versión:** v1
 
 ## Descripción
@@ -11,7 +11,7 @@ Autentica un cliente técnico y emite un token de acceso con sus scopes.
 
 | Método | Ruta | Content-Type |
 | --- | --- | --- |
-| POST | `/chasis/v1/auth/client-credentials` | `application/json` |
+| POST | `/chasis-agent/v1/auth/client-credentials` | `application/json` |
 
 ## Actores
 
@@ -70,7 +70,7 @@ Autentica un cliente técnico y emite un token de acceso con sus scopes.
 
 ```mermaid
 flowchart TD
-    A[Cliente técnico] --> B[POST /chasis/v1/auth/client-credentials]
+    A[Cliente técnico] --> B[POST /chasis-agent/v1/auth/client-credentials]
     B --> C{¿Body válido según Zod?}
     C -- No --> V[VALIDATION_ERROR 422]
     C -- Sí --> D[ServiceClientPrismaRepository.findByClientId]

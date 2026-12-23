@@ -1,0 +1,10 @@
+flowchart LR
+    client["Cliente HTTP"] -->|"JSON / SSE"| api["Fastify: rutas y seguridad"]
+    api --> chat["Casos de uso: chat y pregunta"]
+    chat --> runner["Runner y registro"]
+    runner --> agent["Agente: modelo, hooks y herramientas"]
+    chat --> db[("PostgreSQL y pgvector")]
+    agent -->|"SQL o búsqueda vectorial opcionales"| db
+    agent -->|"inferencia"| models["Proveedores de modelos"]
+    agent -->|"conocimiento opcional"| kb["Bedrock Knowledge Base"]
+    agent -->|"embeddings opcionales"| embedding["OpenAI / Gemini embeddings"]

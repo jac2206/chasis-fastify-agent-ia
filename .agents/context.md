@@ -11,6 +11,9 @@ La fabrica compartida solo recibe opciones; no selecciona politicas por rol.
 InsightsBusinessAgent es el agente principal: genera SQL, utiliza execute_sql
 y responde en lenguaje natural en un mismo bucle. Declara herramientas, hooks
 y guardrails. Los prompts estan en espanol. El grafo de ejemplo se conserva.
+El chat actual despacha por ProcessBusinessQuestionUseCase incluso si se elige
+otro agente. Un caso de uso distinto puede depender de IAgentRunnerService;
+debe implementarse y conectar explicitamente las capacidades de chat requeridas.
 ChatUseCase mantiene propiedad, historial y consumo en PostgreSQL. Las rutas
 aceptan agentId opcional; no aceptar identidad, historial ni credenciales del
 cliente. La documentacion de detalle esta en docs/data/reference-alignment.md.
@@ -33,7 +36,7 @@ API base reutilizable para distintos dominios de negocio. Incluye usuarios, aute
 | Área | Decisión actual |
 | --- | --- |
 | Runtime | Node.js + TypeScript 5, modo estricto |
-| HTTP | Fastify 5; prefijo `/chasis`; versión `/v1` |
+| HTTP | Fastify 5; prefijo `/chasis-agent`; versión `/v1` |
 | DI | Awilix, `InjectionMode.CLASSIC`, scope por petición |
 | Persistencia | Prisma 7 con PostgreSQL 15 y pgvector en Compose |
 | Validación y docs | Zod + `@fastify/type-provider-zod`; Swagger UI en `/docs` |
@@ -85,6 +88,6 @@ test/               Espejo de pruebas por capa
 - `JWT_SECRET` y `DATABASE_URL` son obligatorios: la aplicación falla al iniciar si falta alguno o está vacío; no hay fallback para `JWT_SECRET`.
 
 - Compose suministra los binarios de pgvector, no prepara las tablas. Arranque y pipelines no ejecutan migraciones ni semillas.
-- Las pipelines generan Prisma Client, ejecutan cobertura y compilan, sin Docker ni una base para las pruebas unitarias. Azure también ejecuta Biome. Railway y Sonar apuntan al nombre de este chasis; ver [CI/CD](ci-cd/pipelines.md).
+- Las definiciones de pipelines están comentadas. Sus pasos originales y requisitos de Railway y Sonar se describen en [CI/CD](ci-cd/pipelines.md); no están activos actualmente.
 - La fuente funcional es [docs/main.md](../docs/main.md); el inicio se explica en [puesta en marcha](../docs/operations/puesta-en-marcha.md). Las reglas de runtime están en [instrucciones de agentes](instructions/runtime-agents.instructions.md).
 

@@ -12,6 +12,8 @@ describe("selected agent configuration", () => {
       "SUMMARY_AGENT_PROVIDER",
       "SUMMARY_AGENT_MODEL",
       "KNOWLEDGE_PROVIDER",
+      "EMBEDDING_PROVIDER",
+      "EMBEDDING_MODEL",
       "BEDROCK_GUARDRAIL_ID",
       "BEDROCK_GUARDRAIL_VERSION",
       "AGENT_GUARDRAILS_ENABLED",
@@ -26,6 +28,28 @@ describe("selected agent configuration", () => {
     vi.stubEnv("AGENT_GUARDRAILS_ENABLED", "true");
   });
   afterEach(() => vi.unstubAllEnvs());
+  it("defaults to Bedrock when a model is supplied without a provider", () => {
+    vi.stubEnv("AGENT_MODEL", "bedrock-model");
+    vi.stubEnv("AWS_REGION", "us-east-1");
+    const config = new AgentConfigService();
+    expect(config.model("business-tools")).toEqual({
+      provider: "bedrock",
+      modelId: "bedrock-model",
+    });
+    expect(config.model("graph-research")).toEqual({
+      provider: "bedrock",
+      modelId: "bedrock-model",
+    });
+  });
+  it("allows startup without model configuration but rejects an agent invocation", () => {
+    const config = new AgentConfigService();
+    expect(() => config.validate()).not.toThrow();
+    expect(() => config.model("business-tools")).toThrow();
+  });
+  it("requires a region for a configured default Bedrock model", () => {
+    vi.stubEnv("AGENT_MODEL", "bedrock-model");
+    expect(() => new AgentConfigService().validate()).toThrow();
+  });
   it("rejects unsupported providers", () => {
     vi.stubEnv("AGENT_PROVIDER", "unknown");
     vi.stubEnv("AGENT_MODEL", "demo");
@@ -42,5 +66,14 @@ describe("selected agent configuration", () => {
   it("rejects invalid execution budgets", () => {
     vi.stubEnv("AGENT_TIMEOUT_MS", "0");
     expect(() => new AgentConfigService().executionTimeoutMs()).toThrow();
+  });
+  it("requires the selected embedding provider credentials only for pgvector", () => {
+    vi.stubEnv("KNOWLEDGE_PROVIDER", "pgvector");
+    vi.stubEnv("EMBEDDING_PROVIDER", "gemini");
+    expect(() => new AgentConfigService().validate()).toThrow();
+    vi.stubEnv("GOOGLE_API_KEY", "synthetic-key");
+    expect(() => new AgentConfigService().validate()).not.toThrow();
+    vi.stubEnv("EMBEDDING_PROVIDER", "other");
+    expect(() => new AgentConfigService().validate()).toThrow();
   });
 });

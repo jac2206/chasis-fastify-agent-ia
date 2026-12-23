@@ -57,11 +57,17 @@ Modela un agregado solo cuando existan invariantes coherentes dentro de él. Exp
 
 ## Agentes y sesiones
 
-El recorrido vigente es controller → ChatUseCase → ProcessBusinessQuestionUseCase
+El recorrido vigente del chat es controller → ChatUseCase → ProcessBusinessQuestionUseCase
 → AgentRunnerService → AgentRegistry → IAgent. El SDK vive en infraestructura.
 Cada agente construye una instancia por ejecución y elige tools, hooks y prompt;
 el runner solo despacha. ChatUseCase adquiere el turno antes de leer historial y
 finaliza intercambio y ejecución mediante el puerto de persistencia. Las llamadas
 al modelo no mantienen una transacción abierta. Ver [reglas de runtime](../instructions/runtime-agents.instructions.md)
 y el [flujo documentado](../../docs/use-case/process-business-question.md).
+
+Un caso de uso de otra capacidad puede depender del puerto `IAgentRunnerService`
+sin depender de `ProcessBusinessQuestionUseCase`. Debe implementarse y conectarse
+explícitamente; invocar el runner por sí solo no proporciona la persistencia,
+autorización, historial, reserva ni SSE que orquesta `ChatUseCase`. Ver
+[crear un agente y su caso de uso](../../docs/agents/crear-agente.md).
 

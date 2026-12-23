@@ -1,6 +1,6 @@
 # Caso de uso: Registrar usuario
 
-> **Endpoint:** POST `/chasis/v1/users/register`  
+> **Endpoint:** POST `/chasis-agent/v1/users/register`<br>
 > **Versión:** v1
 
 ## Descripción
@@ -11,7 +11,7 @@ Registra un usuario nuevo, protege su contraseña con bcrypt y lo guarda mediant
 
 | Método | Ruta | Content-Type |
 | --- | --- | --- |
-| POST | `/chasis/v1/users/register` | `application/json` |
+| POST | `/chasis-agent/v1/users/register` | `application/json` |
 
 ## Actores
 
@@ -77,7 +77,7 @@ Registra un usuario nuevo, protege su contraseña con bcrypt y lo guarda mediant
 
 ```mermaid
 flowchart TD
-    A[Cliente HTTP] --> B[POST /chasis/v1/users/register]
+    A[Cliente HTTP] --> B[POST /chasis-agent/v1/users/register]
     B --> C{¿Body válido según Zod?}
     C -- No --> V[VALIDATION_ERROR 422]
     C -- Sí --> D{¿Contraseña cumple la regla del caso de uso?}
