@@ -9,3 +9,10 @@
 *.ico binary
 *.pdf binary
 *.zip binary
+
+# Exclude documentation from GitHub language statistics
+docs/** linguist-documentation=true linguist-detectable=false
+*.html linguist-documentation=true linguist-detectable=false
+
+# Exclude generated Archify files
+.archify/** linguist-generated=true linguist-detectable=false
