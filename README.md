@@ -77,6 +77,16 @@ La regla principal es que el **Domain no depende de Infrastructure**.
 El chasis conserva los módulos y herramientas descritos en este README y agrega
 agentes con **Strands Agents 1.25.0**, chats persistentes y progreso por HTTP SSE.
 
+[Strands Agents](https://strandsagents.com/) es un SDK de código abierto para
+construir agentes de IA orientados por modelos: combina un modelo con
+instrucciones y herramientas que el agente puede invocar durante la ejecución.
+En este proyecto se usa el SDK de TypeScript `@strands-agents/sdk` versión
+`1.25.0`; la documentación externa puede describir versiones más recientes.
+
+- [Inicio rápido oficial para TypeScript](https://strandsagents.com/docs/user-guide/sdk/quickstart/typescript/).
+- [Ciclo de ejecución de un agente](https://strandsagents.com/docs/user-guide/sdk/agents/agent-loop/).
+- [Repositorio oficial del SDK de TypeScript](https://github.com/strands-agents/sdk-typescript).
+
 ### Estructura y responsabilidades
 
 `InsightsBusinessAgent` es el agente principal. Recibe una pregunta, puede generar
@@ -84,6 +94,11 @@ un SELECT sobre datos sintéticos mediante `execute_sql` y devuelve una respuest
 en español. También puede utilizar `search_kb` cuando se configura conocimiento.
 Cada agente construye su instancia, prompt, herramientas, hooks y salida
 estructurada. El runner selecciona el agente por registro.
+
+El modelo decide si necesita `execute_sql`, `search_kb` o ambas según la pregunta
+y las herramientas disponibles; no es obligatorio mencionar la fuente en el
+mensaje. Esa decisión no garantiza que siempre seleccione una herramienta
+concreta. `agentId` es opcional cuando se quiere usar el agente predeterminado.
 
 ```text
 Chat controller → ChatUseCase → ProcessBusinessQuestionUseCase
@@ -1056,7 +1071,7 @@ Push a master
 
 # 🏁 Objetivo
 
-Este proyecto funciona como un **chasis reutilizable para APIs profesionales en Node.js**, proporcionando desde el inicio:
+Este proyecto funciona como un **chasis reutilizable para APIs y agentes de IA en Node.js**. Su objetivo es permitir construir agentes con Strands, modelos configurables y herramientas propias, integrados con conversaciones persistentes, autenticación y los componentes base del backend. Proporciona desde el inicio:
 
 * Clean Architecture
 * DDD
@@ -1064,6 +1079,8 @@ Este proyecto funciona como un **chasis reutilizable para APIs profesionales en 
 * Dependency Injection
 * Repository Pattern
 * Prisma + PostgreSQL
+* Strands Agents para agentes, herramientas y flujos multiagente
+* Chats persistentes y progreso por HTTP SSE
 * JWT
 * Zod
 * Swagger/OpenAPI
